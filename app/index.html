@@ -206,10 +206,25 @@ function queueCloudSong(song){
  syncQueue=syncQueue.then(()=>pushCloudSong(song)).catch(e=>{warn="Synchronisation en attente : "+(e.message||"connexion indisponible");renderDetail()});
 }
 window.addEventListener("online",()=>{if(authUser&&supabaseClient)syncAccountLibrary()});
+async function removeCloudSong(row){
+ const paths=[];
+ if(row?.data?.tabImgPath)paths.push(row.data.tabImgPath);
+ for(const m of row?.data?.media||[])if(m.storagePath)paths.push(m.storagePath);
+ if(paths.length){const {error}=await supabaseClient.storage.from("song-media").remove(paths);if(error)throw error}
+ const {error}=await supabaseClient.from("songs").delete().eq("id",row.id);
+ if(error)throw error;
+}
 async function syncAccountLibrary(){
  if(!authUser||!supabaseClient)return;
  syncing=true;
  try{
+  const pendingDeletes=await txStore("deleted","readonly",st=>st.getAll())||[];
+  for(const item of pendingDeletes){
+   const {data:row,error}=await supabaseClient.from("songs").select("id,data").eq("id",item.id).maybeSingle();
+   if(error)throw error;
+   if(row)await removeCloudSong(row);
+   await txStore("deleted","readwrite",st=>st.delete(item.id));
+  }
   const {data:rows,error}=await supabaseClient.from("songs").select("id,data,updated_at");
   if(error)throw error;
   const local=songs.slice(),byId=new Map(local.map(s=>[s.id,s]));
@@ -244,7 +259,8 @@ async function migrateGuestLibrary(){
  }catch(e){authFeedback("Import impossible : "+(e.message||"erreur"))}
 }
 
-function openDB(name="repertoire-guitare"){return new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>r.result.createObjectStore("songs",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function openDB(name="repertoire-guitare"){return new Promise((res,rej)=>{const r=indexedDB.open(name,2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("songs"))d.createObjectStore("songs",{keyPath:"id"});if(!d.objectStoreNames.contains("deleted"))d.createObjectStore("deleted",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function txStore(name,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(name,mode),o=fn(t.objectStore(name));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
 function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction("songs",mode);const o=fn(t.objectStore("songs"));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
 async function persist(s){
  if(!db)return;
@@ -316,7 +332,7 @@ function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});persist(s);renderDetail()}
 function rmMedia(i){const s=cur();s.media.splice(i,1);persist(s);renderDetail()}
 function delSong(){const b=$("#del");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer ?";b.className="pri";return}
- const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if(authUser&&supabaseClient)supabaseClient.from("songs").delete().eq("id",id).then(()=>{});back()}
+ const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if(authUser&&db){txStore("deleted","readwrite",st=>st.put({id,deletedAt:Date.now()})).then(()=>syncAccountLibrary()).catch(e=>{warn="Suppression en attente de synchronisation.";renderDetail()})}back()}
 
 function openForm(id){
  editId=id||null;const s=songs.find(x=>x.id===id)||{};
