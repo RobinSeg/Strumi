@@ -19,13 +19,15 @@ Pour tester en local, ajoute aussi l'URL locale utilisée.
 
 ## 4. Préparer la base de données
 Dans Supabase > SQL Editor, exécute le contenu de `supabase/schema.sql`.
-Les règles RLS limitent chaque utilisateur à ses propres lignes.
+Les règles RLS limitent chaque utilisateur à ses propres lignes. Le script crée aussi un bucket privé `song-media` et des règles d'accès par utilisateur pour les fichiers.
 
 ## État actuel
 - L'interface de connexion et création de compte est intégrée.
 - La connexion Google et e-mail devient fonctionnelle après configuration Supabase.
 - Les suggestions iTunes restent inchangées.
-- Les morceaux sont encore stockés dans IndexedDB sur l'appareil : la synchronisation cloud et la migration des données existantes ne sont pas encore implémentées.
-- Les images, fichiers audio et vidéo nécessiteront une étape dédiée avec Supabase Storage et des règles d'accès.
+- Les morceaux peuvent être synchronisés avec la table Supabase `songs` après configuration. Chaque compte utilise aussi une base IndexedDB locale distincte.
+- Les fichiers images/audio/vidéo sont transférés vers le bucket privé `song-media` avec des règles par utilisateur.
+- La bibliothèque locale d'avant connexion n'est jamais fusionnée automatiquement : utilise le bouton d'import dans la fenêtre du compte pour la transférer.
+- Les images, fichiers audio et vidéo utilisent le bucket privé Supabase Storage `song-media`.
 
 Ne considère donc pas cette étape comme une sauvegarde cloud de tes morceaux.
