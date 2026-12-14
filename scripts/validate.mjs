@@ -50,7 +50,7 @@ for (const [name, ok] of [
   ["mobile viewport", app.includes("viewport-fit=cover")],
   ["password recovery handler", app.includes('event==="PASSWORD_RECOVERY"') && app.includes("authUpdatePassword")],
   ["removed cloud media cleanup", app.includes("deletedStoragePaths")],
-  ["per-user local database", app.includes('repertoire-guitare-"+user.id')],
+  ["per-user local database", app.includes('"repertoire-guitare-"+authUser.id')],
   ["PWA service worker registration", app.includes('navigator.serviceWorker.register("../sw.js")')],
   ["service worker precaches app shell", worker.includes('"./app/"')],
   ["private media bucket", schema.includes("values ('song-media', 'song-media', false)")],
