@@ -169,6 +169,7 @@ async function cloudSerialize(song){
   const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:true,contentType:data.tabImg.type||"image/*"});
   if(error)throw error;data.tabImgPath=path;
  }
+ else delete data.tabImgPath;
  delete data.tabImg;
  data.media=(data.media||[]).map(m=>({...m}));
  for(let i=0;i<data.media.length;i++){
@@ -197,9 +198,10 @@ async function cloudRestore(data){
 async function pushCloudSong(song){
  if(!authUser||!supabaseClient)return;
  const data=await cloudSerialize(song);
- const {error}=await supabaseClient.from("songs").upsert({id:song.id,user_id:authUser.id,data,updated_at:new Date().toISOString()},{onConflict:"id"});
+ const stamp=new Date().toISOString();
+ const {data:saved,error}=await supabaseClient.from("songs").upsert({id:song.id,user_id:authUser.id,data,updated_at:stamp},{onConflict:"id"}).select("updated_at").single();
  if(error)throw error;
- song.syncPending=false;song.updatedAt=Date.now();
+ song.syncPending=false;song.updatedAt=Date.parse(saved?.updated_at||stamp);
  await tx("readwrite",st=>st.put(song));
 }
 function queueCloudSong(song){
@@ -231,6 +233,7 @@ async function syncAccountLibrary(){
   for(const row of rows||[]){
    const localSong=byId.get(row.id),cloudTime=Date.parse(row.updated_at||0);
    if(localSong&&(localSong.syncPending||Number(localSong.updatedAt||0)>cloudTime)){await pushCloudSong(localSong);continue}
+   if(localSong&&Number(localSong.updatedAt||0)>=cloudTime)continue;
    const restored=await cloudRestore(row.data);restored.updatedAt=cloudTime||Date.now();
    await tx("readwrite",st=>st.put(restored));byId.set(row.id,restored);
   }
@@ -326,7 +329,7 @@ function ytId(u){const m=String(u||"").match(/(?:youtu\.be\/|youtube\.com\/(?:wa
 function typeTab(v){const s=cur();s.tabText=v;clearTimeout(timer);timer=setTimeout(()=>persist(s),400)}
 function setMode(m){const s=cur();s.tabMode=m;persist(s);renderDetail()}
 function setImg(f){if(!f)return;const s=cur();s.tabImg=f;persist(s);renderDetail()}
-function rmImg(){const s=cur();delete s.tabImg;persist(s);renderDetail()}
+function rmImg(){const s=cur();delete s.tabImg;delete s.tabImgPath;persist(s);renderDetail()}
 function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;s.tabUrl=u;persist(s);renderDetail()}
 function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:$("#mk").value,name:f.name,blob:f});persist(s);renderDetail()}
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});persist(s);renderDetail()}
