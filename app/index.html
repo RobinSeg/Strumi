@@ -106,10 +106,10 @@ function openAuth(){authDlg.showModal()}
 function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
 function authFeedback(message){$("#authMessage").textContent=message}
 function updateAuthUI(user){
- authUser=user||null;offlineUserId=user?.id||offlineUserId;
+ authUser=user||null;offlineUserId=user?.id||localStorage.getItem("strumi-last-user-id")||null;
  if(user)localStorage.setItem("strumi-last-user-id",user.id);
- $("#accountBtn").textContent=user?"Mon compte":"Se connecter";
- $("#accountStatus").textContent=user?("Connecté : "+user.email):"Non connecté — bibliothèque locale";
+ $("#accountBtn").textContent=user?"Mon compte":offlineUserId?"Bibliothèque hors ligne":"Se connecter";
+ $("#accountStatus").textContent=user?("Connecté : "+user.email):offlineUserId?"Compte précédent : bibliothèque locale disponible":"Non connecté — bibliothèque locale";
  $("#authSignOut").hidden=!user;
  $("#migrateBtn").hidden=!user;
  if(user)authFeedback("Connecté avec "+user.email+". Les morceaux de ce compte sont synchronisés.");
