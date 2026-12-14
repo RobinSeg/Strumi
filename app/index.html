@@ -40,12 +40,15 @@ dialog{background:var(--surf);color:var(--tx);border:1px solid var(--bd);border-
 dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 .sug{display:block;width:100%;text-align:left;margin-top:4px;padding:7px 10px}.sug b{font-weight:600}.sug:hover{border-color:var(--ac);background:var(--chip)}.back{display:none}.sp{margin-top:14px}
 @media(max-width:760px){.app{grid-template-columns:1fr}body.det #left{display:none}body:not(.det) #right{display:none}.back{display:inline-block}}
+#accountStatus{font-size:12px;color:var(--mut);margin-top:5px}
+.auth-note{font-size:12px;color:var(--mut);margin:8px 0}
 </style>
 </head>
 <body>
 <div class="app">
 <section id="left" class="card">
  <div class="head"><h1>🎸 Strumi</h1><button class="pri" onclick="openForm()">+ Ajouter</button></div>
+ <div class="row"><button id="accountBtn" onclick="openAuth()">Se connecter</button></div><div id="accountStatus" aria-live="polite">Mode local</div>
  <input id="q" placeholder="Rechercher (titre, artiste, genre, tag)…" oninput="q=this.value;renderList()">
  <div class="row sp" style="margin-top:8px">
   <select id="fg" onchange="fg=this.value;renderList()"></select>
@@ -59,6 +62,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 <section id="right"></section>
 </div>
 
+<dialog id="authDlg">
+ <h2>Compte Strumi</h2>
+ <p class="mut" id="authMessage">Connecte-toi pour retrouver ton compte.</p>
+ <label>Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="toi@exemple.fr">
+ <label>Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Au moins 8 caractères">
+ <div class="row sp"><button onclick="authSignIn()">Se connecter</button><button class="pri" onclick="authSignUp()">Créer un compte</button></div>
+ <div class="row sp"><button onclick="authGoogle()">Continuer avec Google</button><button onclick="authReset()">Mot de passe oublié</button></div>
+ <p class="auth-note">La connexion est en cours d’intégration. Tes morceaux restent stockés localement sur cet appareil jusqu’à l’activation de la synchronisation.</p>
+ <div class="row sp"><button onclick="authDlg.close()">Fermer</button><button id="authSignOut" onclick="authSignOut()" hidden>Se déconnecter</button></div>
+</dialog>
 <dialog id="dlg">
  <h2 id="dt">Morceau</h2>
  <label>Titre</label><input id="f_t" autocomplete="off" oninput="suggest(this.value)"><div id="sug"></div><div class="mut" id="sugm"></div>
@@ -75,12 +88,67 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
  <div id="bkm" class="mut"></div>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dlg=$("#dlg"),bk=$("#bk");
 let db=null,songs=[],selId=null,editId=null,q="",fg="",ft="",sortBy="title",timer=null,warn="";
+
+
+const authDlg=$("#authDlg");
+let supabaseClient=null,authUser=null;
+function openAuth(){authDlg.showModal()}
+function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
+function authFeedback(message){$("#authMessage").textContent=message}
+function updateAuthUI(user){
+ authUser=user||null;
+ $("#accountBtn").textContent=user?"Mon compte":"Se connecter";
+ $("#accountStatus").textContent=user?("Connecté : "+user.email):"Non connecté — données locales";
+ $("#authSignOut").hidden=!user;
+ if(user)authFeedback("Connecté avec "+user.email+". La synchronisation des morceaux sera activée dans une prochaine étape.");
+}
+async function setupAuth(){
+ if(!authConfigured()||!window.supabase){$("#accountStatus").textContent="Connexion à configurer";return}
+ try{
+  supabaseClient=window.supabase.createClient(window.STRUMI_SUPABASE_URL,window.STRUMI_SUPABASE_ANON_KEY);
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  updateAuthUI(session?.user);
+  supabaseClient.auth.onAuthStateChange((_event,session)=>updateAuthUI(session?.user));
+ }catch(e){$("#accountStatus").textContent="Service de connexion indisponible";}
+}
+async function authSignIn(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
+ if(!email||!password){authFeedback("Renseigne ton e-mail et ton mot de passe.");return}
+ const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+ authFeedback(error?error.message:"Connexion réussie.");if(!error)authDlg.close();
+}
+async function authSignUp(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
+ if(!email||password.length<8){authFeedback("Renseigne un e-mail et un mot de passe d’au moins 8 caractères.");return}
+ const {data,error}=await supabaseClient.auth.signUp({email,password});
+ authFeedback(error?error.message:(data.session?"Compte créé et connecté.":"Compte créé. Vérifie ta boîte mail pour confirmer l’adresse."));
+ if(!error&&data.session)authDlg.close();
+}
+async function authGoogle(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href.split("#")[0]}});
+ if(error)authFeedback(error.message);
+}
+async function authReset(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ const email=$("#authEmail").value.trim();if(!email){authFeedback("Renseigne d’abord ton adresse e-mail.");return}
+ const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0]});
+ authFeedback(error?"Impossible d’envoyer le lien : "+error.message:"Si cette adresse possède un compte, un e-mail de réinitialisation va être envoyé.");
+}
+async function authSignOut(){
+ if(!supabaseClient)return;
+ const {error}=await supabaseClient.auth.signOut();authFeedback(error?error.message:"Déconnexion effectuée.");if(!error)authDlg.close();
+}
 
 function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("repertoire-guitare",1);r.onupgradeneeded=()=>r.result.createObjectStore("songs",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction("songs",mode);const o=fn(t.objectStore("songs"));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
@@ -202,6 +270,7 @@ function doImport(){
   $("#bkm").textContent=`${a.length} morceau(x) importé(s).`;renderList();
  }catch(e){$("#bkm").textContent="Texte invalide."}
 }
+setupAuth();
 init();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
 </script>
