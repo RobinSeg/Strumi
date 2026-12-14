@@ -18,7 +18,7 @@ for (const file of [
 
 for (const file of ["index.html", "app/index.html"]) {
   const html = read(file);
-  const inlineScripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const inlineScripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
   if (!inlineScripts.length) fail(`inline JavaScript: ${file}`, "no inline script found");
   for (let i = 0; i < inlineScripts.length; i++) {
     try { new Function(inlineScripts[i][1]); pass(`JavaScript syntax: ${file} script ${i + 1}`); }
@@ -61,8 +61,8 @@ for (const [name, ok] of [
 }
 
 if (failures.length) {
-  console.error(`\\n${failures.length} validation check(s) failed.`);
+  console.error(\`\n\${failures.length} validation check(s) failed.\`);
   process.exitCode = 1;
 } else {
-  console.log("\\nAll static validation checks passed.");
+  console.log("\nAll static validation checks passed.");
 }
