@@ -201,7 +201,7 @@ async function cloudSerialize(song){
   if(error)throw error;data.tabImgPath=path;
  }
  else delete data.tabImgPath;
- delete data.tabImg;
+ delete data.tabImg;delete data.deletedStoragePaths;
  data.media=(data.media||[]).map(m=>({...m}));
  for(let i=0;i<data.media.length;i++){
   const m=data.media[i];
