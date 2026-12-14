@@ -31,3 +31,11 @@ Les règles RLS limitent chaque utilisateur à ses propres lignes. Le script cr�
 - Les images, fichiers audio et vidéo utilisent le bucket privé Supabase Storage `song-media`.
 
 Ne considère donc pas cette étape comme une sauvegarde cloud de tes morceaux.
+
+
+## Utilisation et limites à connaître
+- Les suggestions de morceaux continuent à utiliser l'API iTunes Search publique ; aucune clé API supplémentaire n'est nécessaire.
+- Une fois connecté, Strumi utilise une base locale propre à ce compte et synchronise les fiches et les fichiers média avec Supabase.
+- La bibliothèque locale anonyme reste séparée. Son transfert est volontaire et se fait avec le bouton d'import de la fenêtre Compte.
+- La synchronisation nécessite une connexion réseau. Les modifications locales sont conservées si le réseau tombe ; la reprise automatique est tentée au retour en ligne.
+- Cette version doit encore être testée avec un vrai projet Supabase et plusieurs comptes/appareils avant d'être considérée comme prête pour un usage public.
