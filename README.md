@@ -39,7 +39,7 @@ Le carnet de tous tes morceaux à la guitare : répertoire (titre, artiste, genr
 
 - Suggestions : API publique iTunes Search (sans clé). Les genres sont traduits par la table `GENRES` dans `app/index.html`.
 - Pour publier une mise à jour, modifie les fichiers et change `strumi-v1` dans `sw.js` (ex. `strumi-v2`).
-- Prochaine étape prévue : comptes (email / Google) et synchronisation entre appareils.
+- Comptes et synchronisation : voir `SUPABASE_SETUP.md` et `ROADMAP.md`.
 
 
 ## Comptes et synchronisation (en préparation)
