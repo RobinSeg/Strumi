@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 for (const file of [
   "index.html", "app/index.html", "manifest.webmanifest", "sw.js",
-  "supabase-config.js", "supabase/schema.sql",
+  "supabase-config.js", "supabase/schema.sql", "playwright.config.js", "tests/app.spec.js",
   "icons/icon-192.png", "icons/icon-512.png"
 ]) {
   if (fs.existsSync(path.join(root, file))) pass(`required file: ${file}`);
