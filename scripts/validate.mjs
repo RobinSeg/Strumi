@@ -1,0 +1,68 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const failures = [];
+const pass = (name) => console.log(`PASS  ${name}`);
+const fail = (name, reason) => { failures.push(name); console.error(`FAIL  ${name}: ${reason}`); };
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+for (const file of [
+  "index.html", "app/index.html", "manifest.webmanifest", "sw.js",
+  "supabase-config.js", "supabase/schema.sql",
+  "icons/icon-192.png", "icons/icon-512.png"
+]) {
+  if (fs.existsSync(path.join(root, file))) pass(`required file: ${file}`);
+  else fail(`required file: ${file}`, "file is missing");
+}
+
+for (const file of ["index.html", "app/index.html"]) {
+  const html = read(file);
+  const inlineScripts = [...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  if (!inlineScripts.length) fail(`inline JavaScript: ${file}`, "no inline script found");
+  for (let i = 0; i < inlineScripts.length; i++) {
+    try { new Function(inlineScripts[i][1]); pass(`JavaScript syntax: ${file} script ${i + 1}`); }
+    catch (error) { fail(`JavaScript syntax: ${file} script ${i + 1}`, error.message); }
+  }
+}
+
+let manifest;
+try {
+  manifest = JSON.parse(read("manifest.webmanifest"));
+  pass("manifest JSON");
+} catch (error) {
+  fail("manifest JSON", error.message);
+}
+if (manifest) {
+  if (manifest.start_url?.startsWith(manifest.scope)) pass("manifest start_url is inside scope");
+  else fail("manifest scope", "start_url is outside scope");
+  for (const icon of manifest.icons || []) {
+    if (fs.existsSync(path.join(root, icon.src))) pass(`manifest icon: ${icon.src}`);
+    else fail(`manifest icon: ${icon.src}`, "icon file is missing");
+  }
+}
+
+const app = read("app/index.html");
+const worker = read("sw.js");
+const schema = read("supabase/schema.sql");
+const config = read("supabase-config.js");
+for (const [name, ok] of [
+  ["mobile viewport", app.includes("viewport-fit=cover")],
+  ["password recovery handler", app.includes('event==="PASSWORD_RECOVERY"') && app.includes("authUpdatePassword")],
+  ["removed cloud media cleanup", app.includes("deletedStoragePaths")],
+  ["per-user local database", app.includes('repertoire-guitare-"+user.id')],
+  ["PWA service worker registration", app.includes('navigator.serviceWorker.register("../sw.js")')],
+  ["service worker precaches app shell", worker.includes('"./app/"')],
+  ["private media bucket", schema.includes("values ('song-media', 'song-media', false)")],
+  ["row-level security enabled", schema.includes("enable row level security")],
+  ["public-only Supabase key configuration", config.includes("STRUMI_SUPABASE_ANON_KEY") && !/service_role\\s*=\\s*["'][^"']+["']/i.test(config)]
+]) {
+  if (ok) pass(name); else fail(name, "expected implementation marker is missing");
+}
+
+if (failures.length) {
+  console.error(`\\n${failures.length} validation check(s) failed.`);
+  process.exitCode = 1;
+} else {
+  console.log("\\nAll static validation checks passed.");
+}
