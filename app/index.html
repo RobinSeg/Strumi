@@ -39,7 +39,15 @@ audio,video,iframe{width:100%;border-radius:8px;border:0}video,iframe{aspect-rat
 dialog{background:var(--surf);color:var(--tx);border:1px solid var(--bd);border-radius:12px;width:min(440px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 .sug{display:block;width:100%;text-align:left;margin-top:4px;padding:7px 10px}.sug b{font-weight:600}.sug:hover{border-color:var(--ac);background:var(--chip)}.back{display:none}.sp{margin-top:14px}
-@media(max-width:760px){.app{grid-template-columns:1fr}body.det #left{display:none}body:not(.det) #right{display:none}.back{display:inline-block}}
+@media(max-width:760px){
+ .app{grid-template-columns:1fr;gap:10px;padding:10px}
+ .card{padding:12px}
+ body.det #left{display:none}body:not(.det) #right{display:none}
+ .back{display:inline-block}
+ button,input,select{min-height:44px}
+ textarea.tab{min-height:42vh}
+ dialog{max-height:88dvh;overflow:auto}
+}
 #accountStatus{font-size:12px;color:var(--mut);margin-top:5px}
 .auth-note{font-size:12px;color:var(--mut);margin:8px 0}
 </style>
@@ -69,6 +77,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
  <label>Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Au moins 8 caractères">
  <div class="row sp"><button onclick="authSignIn()">Se connecter</button><button class="pri" onclick="authSignUp()">Créer un compte</button></div>
  <div class="row sp"><button onclick="authGoogle()">Continuer avec Google</button><button onclick="authReset()">Mot de passe oublié</button></div>
+ <button id="authUpdateBtn" class="pri sp" onclick="authUpdatePassword()" hidden>Enregistrer le nouveau mot de passe</button>
  <p class="auth-note">Tes morceaux sont conservés localement et synchronisés avec ton compte lorsque la connexion cloud est configurée.</p>
  <button id="migrateBtn" onclick="migrateGuestLibrary()" hidden>Importer les morceaux de cet appareil dans mon compte</button>
  <div class="row sp"><button onclick="authDlg.close()">Fermer</button><button id="authSignOut" onclick="authSignOut()" hidden>Se déconnecter</button></div>
@@ -123,6 +132,14 @@ async function setupAuth(){
   updateAuthUI(session?.user);
   supabaseClient.auth.onAuthStateChange((event,session)=>{
    if(event==="INITIAL_SESSION")return;
+   if(event==="PASSWORD_RECOVERY"){
+    $("#authUpdateBtn").hidden=false;
+    $("#authPassword").value="";
+    $("#authPassword").autocomplete="new-password";
+    authFeedback("Choisis un nouveau mot de passe d’au moins 8 caractères, puis valide.");
+    if(!authDlg.open)authDlg.showModal();
+    return;
+   }
    const next=session?.user||null;
    if(event==="SIGNED_OUT"){localStorage.removeItem("strumi-last-user-id");offlineUserId=null}
    updateAuthUI(next);switchAccount(next);
@@ -159,6 +176,17 @@ async function authReset(){
  const email=$("#authEmail").value.trim();if(!email){authFeedback("Renseigne d’abord ton adresse e-mail.");return}
  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0]});
  authFeedback(error?"Impossible d’envoyer le lien : "+error.message:"Si cette adresse possède un compte, un e-mail de réinitialisation va être envoyé.");
+}
+async function authUpdatePassword(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas configurée.");return}
+ const password=$("#authPassword").value;
+ if(password.length<8){authFeedback("Le nouveau mot de passe doit contenir au moins 8 caractères.");return}
+ const {error}=await supabaseClient.auth.updateUser({password});
+ if(error){authFeedback("Mise à jour impossible : "+error.message);return}
+ $("#authUpdateBtn").hidden=true;$("#authPassword").value="";
+ $("#authPassword").autocomplete="current-password";
+ authFeedback("Mot de passe mis à jour.");
+ authDlg.close();
 }
 async function authSignOut(){
  if(!supabaseClient)return;
@@ -204,6 +232,13 @@ async function pushCloudSong(song){
  const stamp=new Date().toISOString();
  const {data:saved,error}=await supabaseClient.from("songs").upsert({id:song.id,user_id:authUser.id,data,updated_at:stamp},{onConflict:"id"}).select("updated_at").single();
  if(error)throw error;
+ const activePaths=[data.tabImgPath,...(data.media||[]).map(m=>m.storagePath)].filter(Boolean);
+ const obsolete=(song.deletedStoragePaths||[]).filter(path=>!activePaths.includes(path));
+ if(obsolete.length){
+  const {error:removeError}=await supabaseClient.storage.from("song-media").remove(obsolete);
+  if(removeError)throw removeError;
+ }
+ song.deletedStoragePaths=[];
  song.syncPending=false;song.updatedAt=Date.parse(saved?.updated_at||stamp);
  await tx("readwrite",st=>st.put(song));
 }
@@ -332,11 +367,11 @@ function ytId(u){const m=String(u||"").match(/(?:youtu\.be\/|youtube\.com\/(?:wa
 function typeTab(v){const s=cur();s.tabText=v;clearTimeout(timer);timer=setTimeout(()=>persist(s),400)}
 function setMode(m){const s=cur();s.tabMode=m;persist(s);renderDetail()}
 function setImg(f){if(!f)return;const s=cur();s.tabImg=f;persist(s);renderDetail()}
-function rmImg(){const s=cur();delete s.tabImg;delete s.tabImgPath;persist(s);renderDetail()}
+function rmImg(){const s=cur();if(s.tabImgPath)(s.deletedStoragePaths||=[]).push(s.tabImgPath);delete s.tabImg;delete s.tabImgPath;persist(s);renderDetail()}
 function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;s.tabUrl=u;persist(s);renderDetail()}
 function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:$("#mk").value,name:f.name,blob:f});persist(s);renderDetail()}
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});persist(s);renderDetail()}
-function rmMedia(i){const s=cur();s.media.splice(i,1);persist(s);renderDetail()}
+function rmMedia(i){const s=cur(),m=s.media[i];if(m?.storagePath)(s.deletedStoragePaths||=[]).push(m.storagePath);s.media.splice(i,1);persist(s);renderDetail()}
 function delSong(){const b=$("#del");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer ?";b.className="pri";return}
  const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if((authUser||offlineUserId)&&db){txStore("deleted","readwrite",st=>st.put({id,deletedAt:Date.now()})).then(()=>syncAccountLibrary()).catch(e=>{warn="Suppression en attente de synchronisation.";renderDetail()})}back()}
 
