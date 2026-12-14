@@ -185,12 +185,12 @@ async function cloudRestore(data){
  const song={...data};
  if(song.tabImgPath){
   const {data:file,error}=await supabaseClient.storage.from("song-media").download(song.tabImgPath);
-  if(!error&&file)song.tabImg=file;
+  if(error)throw error;if(file)song.tabImg=file;
  }
  song.media=(song.media||[]).map(m=>({...m}));
  for(const m of song.media)if(m.storagePath){
   const {data:file,error}=await supabaseClient.storage.from("song-media").download(m.storagePath);
-  if(!error&&file)m.blob=file;
+  if(error)throw error;if(file)m.blob=file;
  }
  return song;
 }
@@ -199,10 +199,13 @@ async function pushCloudSong(song){
  const data=await cloudSerialize(song);
  const {error}=await supabaseClient.from("songs").upsert({id:song.id,user_id:authUser.id,data,updated_at:new Date().toISOString()},{onConflict:"id"});
  if(error)throw error;
+ song.syncPending=false;song.updatedAt=Date.now();
+ await tx("readwrite",st=>st.put(song));
 }
 function queueCloudSong(song){
  syncQueue=syncQueue.then(()=>pushCloudSong(song)).catch(e=>{warn="Synchronisation en attente : "+(e.message||"connexion indisponible");renderDetail()});
 }
+window.addEventListener("online",()=>{if(authUser&&supabaseClient)syncAccountLibrary()});
 async function syncAccountLibrary(){
  if(!authUser||!supabaseClient)return;
  syncing=true;
@@ -212,7 +215,7 @@ async function syncAccountLibrary(){
   const local=songs.slice(),byId=new Map(local.map(s=>[s.id,s]));
   for(const row of rows||[]){
    const localSong=byId.get(row.id),cloudTime=Date.parse(row.updated_at||0);
-   if(localSong&&Number(localSong.updatedAt||0)>cloudTime){await pushCloudSong(localSong);continue}
+   if(localSong&&(localSong.syncPending||Number(localSong.updatedAt||0)>cloudTime)){await pushCloudSong(localSong);continue}
    const restored=await cloudRestore(row.data);restored.updatedAt=cloudTime||Date.now();
    await tx("readwrite",st=>st.put(restored));byId.set(row.id,restored);
   }
@@ -245,7 +248,7 @@ function openDB(name="repertoire-guitare"){return new Promise((res,rej)=>{const 
 function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction("songs",mode);const o=fn(t.objectStore("songs"));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
 async function persist(s){
  if(!db)return;
- s.updatedAt=Date.now();
+ s.updatedAt=Date.now();if(authUser)s.syncPending=true;
  try{await tx("readwrite",st=>st.put(s));if(authUser&&!syncing)queueCloudSong(s)}
  catch(e){warn="Enregistrement impossible (espace plein ?)";renderDetail()}
 }
