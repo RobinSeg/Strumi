@@ -69,7 +69,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
  <label>Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Au moins 8 caractères">
  <div class="row sp"><button onclick="authSignIn()">Se connecter</button><button class="pri" onclick="authSignUp()">Créer un compte</button></div>
  <div class="row sp"><button onclick="authGoogle()">Continuer avec Google</button><button onclick="authReset()">Mot de passe oublié</button></div>
- <p class="auth-note">La connexion est en cours d’intégration. Tes morceaux restent stockés localement sur cet appareil jusqu’à l’activation de la synchronisation.</p>
+ <p class="auth-note">Tes morceaux sont conservés localement et synchronisés avec ton compte lorsque la connexion cloud est configurée.</p>
+ <button id="migrateBtn" onclick="migrateGuestLibrary()" hidden>Importer les morceaux de cet appareil dans mon compte</button>
  <div class="row sp"><button onclick="authDlg.close()">Fermer</button><button id="authSignOut" onclick="authSignOut()" hidden>Se déconnecter</button></div>
 </dialog>
 <dialog id="dlg">
@@ -98,36 +99,47 @@ const dlg=$("#dlg"),bk=$("#bk");
 let db=null,songs=[],selId=null,editId=null,q="",fg="",ft="",sortBy="title",timer=null,warn="";
 
 
+
 const authDlg=$("#authDlg");
-let supabaseClient=null,authUser=null;
+let supabaseClient=null,authUser=null,syncing=false,syncQueue=Promise.resolve();
 function openAuth(){authDlg.showModal()}
 function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
 function authFeedback(message){$("#authMessage").textContent=message}
 function updateAuthUI(user){
  authUser=user||null;
  $("#accountBtn").textContent=user?"Mon compte":"Se connecter";
- $("#accountStatus").textContent=user?("Connecté : "+user.email):"Non connecté — données locales";
+ $("#accountStatus").textContent=user?("Connecté : "+user.email):"Non connecté — bibliothèque locale";
  $("#authSignOut").hidden=!user;
- if(user)authFeedback("Connecté avec "+user.email+". La synchronisation des morceaux sera activée dans une prochaine étape.");
+ $("#migrateBtn").hidden=!user;
+ if(user)authFeedback("Connecté avec "+user.email+". Les morceaux de ce compte sont synchronisés.");
 }
 async function setupAuth(){
  if(!authConfigured()||!window.supabase){$("#accountStatus").textContent="Connexion à configurer";return}
  try{
   supabaseClient=window.supabase.createClient(window.STRUMI_SUPABASE_URL,window.STRUMI_SUPABASE_ANON_KEY);
-  const {data:{session}}=await supabaseClient.auth.getSession();
+  const {data:{session},error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
   updateAuthUI(session?.user);
-  supabaseClient.auth.onAuthStateChange((_event,session)=>updateAuthUI(session?.user));
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+   if(event==="INITIAL_SESSION")return;
+   const next=session?.user||null;updateAuthUI(next);switchAccount(next);
+  });
  }catch(e){$("#accountStatus").textContent="Service de connexion indisponible";}
 }
+async function switchAccount(user){
+ if(db){db.close();db=null}
+ songs=[];selId=null;document.body.classList.remove("det");
+ authUser=user||null;await init();
+}
 async function authSignIn(){
- if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
  const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
  if(!email||!password){authFeedback("Renseigne ton e-mail et ton mot de passe.");return}
  const {error}=await supabaseClient.auth.signInWithPassword({email,password});
  authFeedback(error?error.message:"Connexion réussie.");if(!error)authDlg.close();
 }
 async function authSignUp(){
- if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
  const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
  if(!email||password.length<8){authFeedback("Renseigne un e-mail et un mot de passe d’au moins 8 caractères.");return}
  const {data,error}=await supabaseClient.auth.signUp({email,password});
@@ -135,28 +147,113 @@ async function authSignUp(){
  if(!error&&data.session)authDlg.close();
 }
 async function authGoogle(){
- if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
  const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href.split("#")[0]}});
  if(error)authFeedback(error.message);
 }
 async function authReset(){
- if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte le guide de configuration.");return}
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
  const email=$("#authEmail").value.trim();if(!email){authFeedback("Renseigne d’abord ton adresse e-mail.");return}
  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0]});
  authFeedback(error?"Impossible d’envoyer le lien : "+error.message:"Si cette adresse possède un compte, un e-mail de réinitialisation va être envoyé.");
 }
 async function authSignOut(){
  if(!supabaseClient)return;
- const {error}=await supabaseClient.auth.signOut();authFeedback(error?error.message:"Déconnexion effectuée.");if(!error)authDlg.close();
+ const {error}=await supabaseClient.auth.signOut();
+ authFeedback(error?error.message:"Déconnexion effectuée.");if(!error)authDlg.close();
+}
+async function cloudSerialize(song){
+ const data={...song};
+ if(data.tabImg instanceof Blob){
+  const path=authUser.id+"/"+song.id+"/tab-image";
+  const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:true,contentType:data.tabImg.type||"image/*"});
+  if(error)throw error;data.tabImgPath=path;
+ }
+ delete data.tabImg;
+ data.media=(data.media||[]).map(m=>({...m}));
+ for(let i=0;i<data.media.length;i++){
+  const m=data.media[i];
+  if(m.blob instanceof Blob){
+   const path=authUser.id+"/"+song.id+"/media-"+i;
+   const {error}=await supabaseClient.storage.from("song-media").upload(path,m.blob,{upsert:true,contentType:m.blob.type||"application/octet-stream"});
+   if(error)throw error;m.storagePath=path;delete m.blob;
+  }
+ }
+ return data;
+}
+async function cloudRestore(data){
+ const song={...data};
+ if(song.tabImgPath){
+  const {data:file,error}=await supabaseClient.storage.from("song-media").download(song.tabImgPath);
+  if(!error&&file)song.tabImg=file;
+ }
+ song.media=(song.media||[]).map(m=>({...m}));
+ for(const m of song.media)if(m.storagePath){
+  const {data:file,error}=await supabaseClient.storage.from("song-media").download(m.storagePath);
+  if(!error&&file)m.blob=file;
+ }
+ return song;
+}
+async function pushCloudSong(song){
+ if(!authUser||!supabaseClient)return;
+ const data=await cloudSerialize(song);
+ const {error}=await supabaseClient.from("songs").upsert({id:song.id,user_id:authUser.id,data,updated_at:new Date().toISOString()},{onConflict:"id"});
+ if(error)throw error;
+}
+function queueCloudSong(song){
+ syncQueue=syncQueue.then(()=>pushCloudSong(song)).catch(e=>{warn="Synchronisation en attente : "+(e.message||"connexion indisponible");renderDetail()});
+}
+async function syncAccountLibrary(){
+ if(!authUser||!supabaseClient)return;
+ syncing=true;
+ try{
+  const {data:rows,error}=await supabaseClient.from("songs").select("id,data,updated_at");
+  if(error)throw error;
+  const local=songs.slice(),byId=new Map(local.map(s=>[s.id,s]));
+  for(const row of rows||[]){
+   const localSong=byId.get(row.id),cloudTime=Date.parse(row.updated_at||0);
+   if(localSong&&Number(localSong.updatedAt||0)>cloudTime){await pushCloudSong(localSong);continue}
+   const restored=await cloudRestore(row.data);restored.updatedAt=cloudTime||Date.now();
+   await tx("readwrite",st=>st.put(restored));byId.set(row.id,restored);
+  }
+  for(const s of local)if(!(rows||[]).some(r=>r.id===s.id))await pushCloudSong(s);
+  songs=[...byId.values()];warn="";renderList();renderDetail();
+ }catch(e){warn="Mode hors ligne : synchronisation à reprendre. "+(e.message||"");renderList();renderDetail()}
+ finally{syncing=false}
+}
+async function migrateGuestLibrary(){
+ if(!authUser||!supabaseClient)return;
+ try{
+  const guest=await openDB("repertoire-guitare");
+  const items=await new Promise((resolve,reject)=>{
+   const t=guest.transaction("songs","readonly"),r=t.objectStore("songs").getAll();
+   r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);
+  });
+  guest.close();
+  if(!items.length){authFeedback("Aucun morceau local à importer.");return}
+  if(!confirm("Importer "+items.length+" morceau(x) de cette bibliothèque locale dans ton compte ?"))return;
+  for(const s of items){
+   const copy={...s,media:(s.media||[]).map(m=>({...m}))};
+   await tx("readwrite",st=>st.put(copy));await pushCloudSong(copy);
+   if(!songs.some(x=>x.id===copy.id))songs.push(copy);
+  }
+  renderList();renderDetail();authFeedback(items.length+" morceau(x) importé(s) dans ton compte.");
+ }catch(e){authFeedback("Import impossible : "+(e.message||"erreur"))}
 }
 
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("repertoire-guitare",1);r.onupgradeneeded=()=>r.result.createObjectStore("songs",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function openDB(name="repertoire-guitare"){return new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>r.result.createObjectStore("songs",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction("songs",mode);const o=fn(t.objectStore("songs"));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
-async function persist(s){if(!db)return;try{await tx("readwrite",st=>st.put(s))}catch(e){warn="Enregistrement impossible (espace plein ?)";renderDetail()}}
+async function persist(s){
+ if(!db)return;
+ s.updatedAt=Date.now();
+ try{await tx("readwrite",st=>st.put(s));if(authUser&&!syncing)queueCloudSong(s)}
+ catch(e){warn="Enregistrement impossible (espace plein ?)";renderDetail()}
+}
 async function init(){
- try{db=await openDB();songs=await tx("readonly",st=>st.getAll())||[]}
+ try{db=await openDB(authUser?"repertoire-guitare-"+authUser.id:"repertoire-guitare");songs=await tx("readonly",st=>st.getAll())||[]}
  catch(e){db=null;warn="Le stockage du navigateur est indisponible : les données seront perdues à la fermeture."}
  renderList();renderDetail();
+ if(authUser)await syncAccountLibrary();
 }
 const tagsOf=s=>s.tags||[];
 function renderList(){
@@ -216,7 +313,7 @@ function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});persist(s);renderDetail()}
 function rmMedia(i){const s=cur();s.media.splice(i,1);persist(s);renderDetail()}
 function delSong(){const b=$("#del");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer ?";b.className="pri";return}
- const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));back()}
+ const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if(authUser&&supabaseClient)supabaseClient.from("songs").delete().eq("id",id).then(()=>{});back()}
 
 function openForm(id){
  editId=id||null;const s=songs.find(x=>x.id===id)||{};
@@ -270,8 +367,7 @@ function doImport(){
   $("#bkm").textContent=`${a.length} morceau(x) importé(s).`;renderList();
  }catch(e){$("#bkm").textContent="Texte invalide."}
 }
-setupAuth();
-init();
+(async()=>{await setupAuth();await init()})();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
 </script>
 </body>
