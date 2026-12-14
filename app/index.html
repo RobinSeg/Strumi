@@ -83,7 +83,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 </dialog>
 <dialog id="bk">
  <h2>Sauvegarde (texte)</h2>
- <p class="mut">Copie ce texte pour garder une sauvegarde des infos, tablatures écrites et liens. Les fichiers importés (images, mp3, mp4) ne sont pas inclus.</p>
+ <p class="mut">Exporter ou restaurer les morceaux, tablatures et fichiers importés. Les sauvegardes contenant des médias peuvent être volumineuses.</p>
  <textarea id="bkt" rows="8"></textarea>
  <div class="row sp"><button onclick="bk.close()">Fermer</button><button onclick="doExport()">Exporter</button><button class="pri" onclick="doImport()">Importer</button></div>
  <div id="bkm" class="mut"></div>
@@ -379,12 +379,46 @@ function suggest(v){
 function applySug(i){const o=sugItems[i];if(!o)return;$("#f_t").value=o.title;$("#f_a").value=o.artist;$("#f_g").value=o.genre;$("#sug").innerHTML="";$("#sugm").textContent="Champs remplis, tu peux les modifier.";}
 function pasteUrl(){navigator.clipboard.readText().then(t=>{$("#mu").value=t.trim();if(ytId(t))addUrl()}).catch(()=>$("#mu").focus())}
 function openBackup(){$("#bkm").textContent="";$("#bkt").value="";bk.showModal()}
-function doExport(){$("#bkt").value=JSON.stringify(songs.map(s=>({title:s.title,artist:s.artist,genre:s.genre,tags:s.tags,tabText:s.tabText,tabUrl:s.tabUrl,media:(s.media||[]).filter(m=>m.url)})));$("#bkt").select()}
-function doImport(){
- try{const a=JSON.parse($("#bkt").value);if(!Array.isArray(a))throw 0;
-  a.forEach(o=>{if(!o||!o.title)return;const s={id:uid(),added:Date.now(),tabMode:o.tabText?"text":o.tabUrl?"url":"text",title:o.title,artist:o.artist||"",genre:o.genre||"",tags:o.tags||[],tabText:o.tabText||"",tabUrl:o.tabUrl||"",media:o.media||[]};songs.push(s);persist(s)});
-  $("#bkm").textContent=`${a.length} morceau(x) importé(s).`;renderList();
- }catch(e){$("#bkm").textContent="Texte invalide."}
+async function blobToBackup(blob){
+ const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
+ for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ return {type:blob.type||"application/octet-stream",base64:btoa(binary)};
+}
+function backupToBlob(data){
+ const binary=atob(data.base64),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:data.type||"application/octet-stream"});
+}
+async function doExport(){
+ try{
+  const out=[];
+  for(const s of songs){
+   const item={...s,tabImg:s.tabImg instanceof Blob?await blobToBackup(s.tabImg):null,media:[]};
+   for(const m of s.media||[])item.media.push({...m,blob:m.blob instanceof Blob?await blobToBackup(m.blob):null,storagePath:undefined});
+   delete item.tabImgPath;delete item.syncPending;
+   out.push(item);
+  }
+  $("#bkt").value=JSON.stringify(out);$("#bkt").select();$("#bkm").textContent="Sauvegarde prête. Copie le contenu et conserve-le en lieu sûr.";
+ }catch(e){$("#bkm").textContent="Export impossible : "+(e.message||"erreur")}
+}
+async function doImport(){
+ try{
+  const a=JSON.parse($("#bkt").value);if(!Array.isArray(a))throw new Error("Le fichier doit contenir une liste de morceaux.");
+  let count=0;
+  for(const o of a){
+   if(!o||!o.title)continue;
+   const s={...o,id:uid(),added:o.added||Date.now(),media:[]};
+   if(o.tabImg?.base64)s.tabImg=backupToBlob(o.tabImg);else delete s.tabImg;
+   delete s.tabImgPath;delete s.syncPending;delete s.updatedAt;
+   for(const m of o.media||[]){
+    const item={...m};delete item.storagePath;
+    if(m.blob?.base64)item.blob=backupToBlob(m.blob);else delete item.blob;
+    s.media.push(item);
+   }
+   songs.push(s);await persist(s);count++;
+  }
+  $("#bkm").textContent=`${count} morceau(x) importé(s), médias inclus.`;renderList();
+ }catch(e){$("#bkm").textContent="Import impossible : "+(e.message||"JSON invalide")}
 }
 (async()=>{await setupAuth();await init()})();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
