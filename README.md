@@ -11,13 +11,14 @@ Still thinking...
 
 # Strumi 🎸
 
-Le carnet de tous tes morceaux à la guitare : répertoire (titre, artiste, genre, tags), tablatures (écrites, image ou lien), audio/vidéo, suggestions à la saisie. Application web installable (PWA), sans serveur : tes données restent dans ton navigateur.
+Le carnet de tous tes morceaux à la guitare : répertoire (titre, artiste, genre, tags), tablatures (écrites, image ou lien), audio/vidéo et suggestions à la saisie. Application web installable (PWA), avec stockage local et synchronisation de compte optionnelle via Supabase.
 
 ## Contenu
 
 - `index.html` : page d'accueil avec le bouton « Installer »
 - `app/index.html` : l'application
 - `manifest.webmanifest`, `sw.js`, `icons/` : installation et mode hors-ligne
+- `supabase-config.js`, `supabase/` : configuration et schéma de compte/synchronisation
 
 ## Mettre en ligne (GitHub Pages, gratuit)
 
