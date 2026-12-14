@@ -1,54 +1,55 @@
-Still thinking...
----------
-
- Permet de lister toutes les musiques que l'ont a apprises à la guitare et de pouvoir directement les trier par Nom/Artiste/Genre/TagPersonnalisé.
- L'application nous permettra alors de cliquer sur la musique que l'on a ajouté dans notre liste (base de données). 
- Elle affichera alors directement toutes les caractéristiques générale liées à cette musique et donnera la possibilité de stocker la tablature (images importées ou écrites in-app), et affichera directement la recherche vers la musique sur youtube.
- On pourra d'ailleurs aussi importer les fichiers mp3/mp4 de nos interprétations de la musique selectionnées.
- Le gros + de cette application est qu'elle pourra servir de forum entre guitaristes experts et débutants, pour pouvoir partager nos créations, tablatures, reprises, et plus encore !
- 
----------
-
 # Strumi 🎸
 
-Le carnet de tous tes morceaux à la guitare : répertoire (titre, artiste, genre, tags), tablatures (écrites, image ou lien), audio/vidéo et suggestions à la saisie. Application web installable (PWA), avec stockage local et synchronisation de compte optionnelle via Supabase.
+Strumi est un carnet de répertoire pour guitaristes : morceaux, artistes, genres, tags, tablatures, enregistrements et suggestions iTunes.
 
-## Contenu
+## Fonctionnalités
 
-- `index.html` : page d'accueil avec le bouton « Installer »
-- `app/index.html` : l'application
-- `manifest.webmanifest`, `sw.js`, `icons/` : installation et mode hors-ligne
-- `supabase-config.js`, `supabase/` : configuration et schéma de compte/synchronisation
+- Ajouter, modifier, supprimer et rechercher des morceaux.
+- Filtrer par genre et tags, trier par titre, artiste ou date.
+- Conserver une tablature écrite, une image ou un lien.
+- Ajouter des fichiers audio/vidéo ou des liens YouTube.
+- Sauvegarder et restaurer les morceaux, y compris les médias importés.
+- Installer Strumi comme application web (PWA) sur ordinateur, Android et iPhone/iPad.
+- Utiliser une bibliothèque locale hors connexion.
+- En option, connecter un compte Supabase pour synchroniser la bibliothèque entre appareils et stocker les médias dans un espace privé.
 
-## Mettre en ligne (GitHub Pages, gratuit)
+## Structure
 
-1. Sur github.com, crée un dépôt **public** nommé `strumi` (sans README).
-2. Envoie les fichiers, au choix :
-   - **Interface web** : « uploading an existing file », glisse tout le contenu du dossier (pas le dossier lui-même), puis « Commit changes ».
-   - **Terminal**, depuis ce dossier :
-     ```
-     git init && git add . && git commit -m "Strumi"
-     git branch -M main
-     git remote add origin https://github.com/TON_PSEUDO/strumi.git
-     git push -u origin main
-     ```
-3. Dans le dépôt : Settings → Pages → Source : « Deploy from a branch », branche `main`, dossier `/ (root)`.
-4. Après une minute, le site est sur `https://TON_PSEUDO.github.io/strumi/`.
+- `index.html` : page de présentation.
+- `app/index.html` : application.
+- `manifest.webmanifest`, `sw.js`, `icons/` : installation PWA et cache hors ligne.
+- `supabase-config.js`, `supabase/` : configuration publique et schéma de synchronisation.
+- `SUPABASE_SETUP.md` : configuration du projet Supabase.
+- `ROADMAP.md` : état d'avancement et étapes restantes.
 
-## Notes
+## Développement
 
-- Suggestions : API publique iTunes Search (sans clé). Les genres sont traduits par la table `GENRES` dans `app/index.html`.
-- Pour publier une mise à jour, modifie les fichiers et change `strumi-v1` dans `sw.js` (ex. `strumi-v2`).
-- Comptes et synchronisation : voir `SUPABASE_SETUP.md` et `ROADMAP.md`.
+Aucune compilation n'est nécessaire : Strumi est une application web HTML/CSS/JavaScript.
 
+Pour lancer un serveur local à la racine du dépôt :
 
-## Comptes et synchronisation (en préparation)
+```bash
+python -m http.server 8000
+```
 
-La branche `feat/accounts-auth-foundation` ajoute une interface de connexion par e-mail/mot de passe et Google avec Supabase. Voir [SUPABASE_SETUP.md](SUPABASE_SETUP.md) pour la configuration.
+Puis ouvre `http://localhost:8000/`. Les fonctions PWA nécessitent un contexte sécurisé (HTTPS ou localhost).
 
-**Important :** cette première étape prépare l'authentification, mais ne synchronise pas encore les morceaux. Ils restent dans le stockage local du navigateur. La synchronisation, la migration des morceaux existants et le stockage cloud des fichiers seront développés séparément avant de présenter Strumi comme multi-appareil.
+Pour lancer les vérifications statiques :
 
+```bash
+node scripts/validate.mjs
+```
 
-## Feuille de route
+## Configuration Supabase (facultative)
 
-Voir [ROADMAP.md](ROADMAP.md) pour le suivi des comptes, de la synchronisation, de la publication et de l'idée d'espace communautaire.
+1. Crée un projet Supabase.
+2. Active les fournisseurs d'authentification souhaités.
+3. Exécute `supabase/schema.sql` dans le SQL Editor.
+4. Remplace les valeurs fictives dans `supabase-config.js` par l'URL du projet et la clé publishable/anon.
+5. N'ajoute jamais de clé `service_role` au dépôt ou au navigateur.
+
+Les connexions et synchronisations cloud ne sont pas prêtes pour un lancement public tant que les tests réels Supabase, multi-comptes, multi-appareils et hors ligne ne sont pas validés.
+
+## Publication
+
+L'hébergement public sera choisi après validation fonctionnelle et sécurité. Le déploiement n'est pas encore considéré comme prêt.
