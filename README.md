@@ -39,3 +39,10 @@ Le carnet de tous tes morceaux à la guitare : répertoire (titre, artiste, genr
 - Suggestions : API publique iTunes Search (sans clé). Les genres sont traduits par la table `GENRES` dans `app/index.html`.
 - Pour publier une mise à jour, modifie les fichiers et change `strumi-v1` dans `sw.js` (ex. `strumi-v2`).
 - Prochaine étape prévue : comptes (email / Google) et synchronisation entre appareils.
+
+
+## Comptes et synchronisation (en préparation)
+
+La branche `feat/accounts-auth-foundation` ajoute une interface de connexion par e-mail/mot de passe et Google avec Supabase. Voir [SUPABASE_SETUP.md](SUPABASE_SETUP.md) pour la configuration.
+
+**Important :** cette première étape prépare l'authentification, mais ne synchronise pas encore les morceaux. Ils restent dans le stockage local du navigateur. La synchronisation, la migration des morceaux existants et le stockage cloud des fichiers seront développés séparément avant de présenter Strumi comme multi-appareil.
