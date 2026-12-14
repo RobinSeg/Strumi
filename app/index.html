@@ -101,12 +101,13 @@ let db=null,songs=[],selId=null,editId=null,q="",fg="",ft="",sortBy="title",time
 
 
 const authDlg=$("#authDlg");
-let supabaseClient=null,authUser=null,syncing=false,syncQueue=Promise.resolve();
+let supabaseClient=null,authUser=null,offlineUserId=null,syncing=false,syncQueue=Promise.resolve();
 function openAuth(){authDlg.showModal()}
 function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
 function authFeedback(message){$("#authMessage").textContent=message}
 function updateAuthUI(user){
- authUser=user||null;
+ authUser=user||null;offlineUserId=user?.id||offlineUserId;
+ if(user)localStorage.setItem("strumi-last-user-id",user.id);
  $("#accountBtn").textContent=user?"Mon compte":"Se connecter";
  $("#accountStatus").textContent=user?("Connecté : "+user.email):"Non connecté — bibliothèque locale";
  $("#authSignOut").hidden=!user;
@@ -114,7 +115,7 @@ function updateAuthUI(user){
  if(user)authFeedback("Connecté avec "+user.email+". Les morceaux de ce compte sont synchronisés.");
 }
 async function setupAuth(){
- if(!authConfigured()||!window.supabase){$("#accountStatus").textContent="Connexion à configurer";return}
+ if(!authConfigured()||!window.supabase){offlineUserId=localStorage.getItem("strumi-last-user-id");$("#accountStatus").textContent=offlineUserId?"Compte local disponible hors connexion":"Connexion à configurer";return}
  try{
   supabaseClient=window.supabase.createClient(window.STRUMI_SUPABASE_URL,window.STRUMI_SUPABASE_ANON_KEY);
   const {data:{session},error}=await supabaseClient.auth.getSession();
@@ -122,7 +123,9 @@ async function setupAuth(){
   updateAuthUI(session?.user);
   supabaseClient.auth.onAuthStateChange((event,session)=>{
    if(event==="INITIAL_SESSION")return;
-   const next=session?.user||null;updateAuthUI(next);switchAccount(next);
+   const next=session?.user||null;
+   if(event==="SIGNED_OUT"){localStorage.removeItem("strumi-last-user-id");offlineUserId=null}
+   updateAuthUI(next);switchAccount(next);
   });
  }catch(e){$("#accountStatus").textContent="Service de connexion indisponible";}
 }
@@ -267,12 +270,12 @@ function txStore(name,mode,fn){return new Promise((res,rej)=>{const t=db.transac
 function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction("songs",mode);const o=fn(t.objectStore("songs"));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
 async function persist(s){
  if(!db)return;
- s.updatedAt=Date.now();if(authUser)s.syncPending=true;
+ s.updatedAt=Date.now();if(authUser||offlineUserId)s.syncPending=true;
  try{await tx("readwrite",st=>st.put(s));if(authUser&&!syncing)queueCloudSong(s)}
  catch(e){warn="Enregistrement impossible (espace plein ?)";renderDetail()}
 }
 async function init(){
- try{db=await openDB(authUser?"repertoire-guitare-"+authUser.id:"repertoire-guitare");songs=await tx("readonly",st=>st.getAll())||[]}
+ try{db=await openDB(authUser?"repertoire-guitare-"+authUser.id:offlineUserId?"repertoire-guitare-"+offlineUserId:"repertoire-guitare");songs=await tx("readonly",st=>st.getAll())||[]}
  catch(e){db=null;warn="Le stockage du navigateur est indisponible : les données seront perdues à la fermeture."}
  renderList();renderDetail();
  if(authUser)await syncAccountLibrary();
@@ -335,7 +338,7 @@ function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});persist(s);renderDetail()}
 function rmMedia(i){const s=cur();s.media.splice(i,1);persist(s);renderDetail()}
 function delSong(){const b=$("#del");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer ?";b.className="pri";return}
- const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if(authUser&&db){txStore("deleted","readwrite",st=>st.put({id,deletedAt:Date.now()})).then(()=>syncAccountLibrary()).catch(e=>{warn="Suppression en attente de synchronisation.";renderDetail()})}back()}
+ const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if((authUser||offlineUserId)&&db){txStore("deleted","readwrite",st=>st.put({id,deletedAt:Date.now()})).then(()=>syncAccountLibrary()).catch(e=>{warn="Suppression en attente de synchronisation.";renderDetail()})}back()}
 
 function openForm(id){
  editId=id||null;const s=songs.find(x=>x.id===id)||{};
