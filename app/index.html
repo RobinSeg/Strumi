@@ -198,17 +198,19 @@ async function cloudSerialize(song){
  if(data.tabImg instanceof Blob){
   const path=authUser.id+"/"+song.id+"/tab-image";
   const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:true,contentType:data.tabImg.type||"image/*"});
-  if(error)throw error;data.tabImgPath=path;
+  if(error)throw error;data.tabImgPath=path;song.tabImgPath=path;
  }
  else delete data.tabImgPath;
  delete data.tabImg;delete data.deletedStoragePaths;
  data.media=(data.media||[]).map(m=>({...m}));
  for(let i=0;i<data.media.length;i++){
-  const m=data.media[i];
+  const m=data.media[i],localMedia=song.media?.[i];
   if(m.blob instanceof Blob){
-   const path=authUser.id+"/"+song.id+"/media-"+i;
+   const path=localMedia?.storagePath||m.storagePath||authUser.id+"/"+song.id+"/media-"+(localMedia?.storageId||uid());
    const {error}=await supabaseClient.storage.from("song-media").upload(path,m.blob,{upsert:true,contentType:m.blob.type||"application/octet-stream"});
-   if(error)throw error;m.storagePath=path;delete m.blob;
+   if(error)throw error;
+   m.storagePath=path;delete m.blob;
+   if(localMedia){localMedia.storagePath=path;localMedia.storageId=path.split("/").pop().replace(/^media-/,"");}
   }
  }
  return data;
