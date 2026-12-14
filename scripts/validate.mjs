@@ -61,7 +61,7 @@ for (const [name, ok] of [
 }
 
 if (failures.length) {
-  console.error(\`\n\${failures.length} validation check(s) failed.\`);
+  console.error("\n" + failures.length + " validation check(s) failed.");
   process.exitCode = 1;
 } else {
   console.log("\nAll static validation checks passed.");
