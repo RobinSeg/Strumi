@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function addSong(page, { title, artist = "Test Artist", genre = "Rock", tags = "test" }) {
-  await page.getByRole("button", { name: /Ajouter/ }).click();
+  await page.locator("#left .head button").click();
   await page.locator("#f_t").fill(title);
   await page.locator("#f_a").fill(artist);
   await page.locator("#f_g").fill(genre);
@@ -31,6 +31,7 @@ test("creates a song, saves its tablature and restores it after reload", async (
   await page.locator("#tabtxt").fill("e|--0--\nB|--1--");
   await page.waitForTimeout(600);
   await page.reload();
+  await page.locator(".song").filter({ hasText: "Test Song" }).click();
   await expect(page.locator("#tabtxt")).toHaveValue("e|--0--\nB|--1--");
   await expect(page.locator(".song").filter({ hasText: "Test Song" })).toBeVisible();
 });
