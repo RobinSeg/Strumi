@@ -142,7 +142,7 @@ async function setupAuth(){
    }
    const next=session?.user||null;
    if(event==="SIGNED_OUT"){localStorage.removeItem("strumi-last-user-id");offlineUserId=null}
-   updateAuthUI(next);switchAccount(next);
+   updateAuthUI(next);setTimeout(()=>switchAccount(next),0);
   });
  }catch(e){$("#accountStatus").textContent="Service de connexion indisponible";}
 }
