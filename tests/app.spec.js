@@ -40,7 +40,7 @@ test("search filters the repertoire", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "chromium-mobile", "Search is tested in the desktop list view; mobile list/detail switching has its own test.");
   await addSong(page, { title: "Blue Train", genre: "Jazz", tags: "train, fingerstyle" });
   await addSong(page, { title: "Red House", genre: "Blues", tags: "classic" });
-  await page.locator("#q").fill("Blue");
+  await page.locator("#q").fill("Train");
   await expect(page.locator(".song")).toHaveCount(1);
   await expect(page.locator(".song").first()).toContainText("Blue Train");
 });
