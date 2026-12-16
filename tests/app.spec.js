@@ -136,6 +136,7 @@ test("creates a song, saves its tablature and restores it after reload", async (
 test("search filters the repertoire", async ({ page }, testInfo) => {
   await openApp(page);
   await addSong(page, { title: "Blue Train", genre: "Jazz", tags: "train, fingerstyle" });
+  if ((page.viewportSize()?.width || 1280) <= 760) await page.locator("button.back").click();
   await addSong(page, { title: "Red House", genre: "Blues", tags: "classic" });
   if ((page.viewportSize()?.width || 1280) <= 760) await page.locator("button.back").click();
   await page.locator("#q").fill("Train");
