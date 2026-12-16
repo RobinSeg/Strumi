@@ -516,13 +516,19 @@ async function pushCloudSong(song){
  song.syncPending=false;song.syncConflict=false;
  if(data.tabImgPath)song.tabImgPath=data.tabImgPath;
  song.media=(song.media||[]).map((m,i)=>({...m,...(data.media?.[i]?.storagePath?{storagePath:data.media[i].storagePath}: {})}));
- song.deletedStoragePaths=[];
- await tx("readwrite",st=>st.put(song));
  const activePaths=[data.tabImgPath,...(data.media||[]).map(m=>m.storagePath)].filter(Boolean);
  const obsolete=serialized.obsoletePaths.filter(path=>!activePaths.includes(path));
+ song.deletedStoragePaths=obsolete;
+ await tx("readwrite",st=>st.put(song));
  if(obsolete.length){
   const {error:removeError}=await supabaseClient.storage.from("song-media").remove(obsolete);
-  if(removeError){warn="Morceau synchronisé, mais certains anciens fichiers média restent à nettoyer : "+removeError.message;renderDetail()}
+  if(removeError){
+   warn="Morceau synchronisé, mais certains anciens fichiers média restent à nettoyer. La suppression sera retentée automatiquement.";
+   await tx("readwrite",st=>st.put(song));renderDetail();
+  }else{
+   song.deletedStoragePaths=[];
+   await tx("readwrite",st=>st.put(song));
+  }
  }
  return {saved:true};
 }
@@ -567,7 +573,10 @@ async function syncAccountLibrary(){
     if(pushed?.conflict)warn="Conflit de synchronisation : une version plus récente existe sur un autre appareil. Ta version locale est conservée ; aucune version n'a été écrasée.";
     continue;
    }
-   if(localSong&&localSong.cloudUpdatedAt===row.updated_at)continue;
+   if(localSong&&localSong.cloudUpdatedAt===row.updated_at){
+    if(localSong.deletedStoragePaths?.length)await pushCloudSong(localSong);
+    continue;
+   }
    const restored=await cloudRestore(row.data);restored.updatedAt=cloudTime||Date.now();restored.cloudUpdatedAt=row.updated_at;restored.syncPending=false;restored.syncConflict=false;
    await tx("readwrite",st=>st.put(restored));byId.set(row.id,restored);
   }
@@ -582,7 +591,7 @@ async function syncAccountLibrary(){
  finally{
   syncing=false;
   // Edits made while the initial cloud snapshot was loading are flushed afterward.
-  for(const pending of songs.filter(s=>s.syncPending&&!s.syncConflict))queueCloudSong(pending);
+  for(const pending of songs.filter(s=>(s.syncPending&&!s.syncConflict)||s.deletedStoragePaths?.length))queueCloudSong(pending);
  }
 }
 async function migrateGuestLibrary(){
