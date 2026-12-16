@@ -88,7 +88,7 @@ returns table(saved boolean, updated_at timestamptz)
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_updated_at timestamptz;
 begin
