@@ -34,7 +34,7 @@ Cette feuille distingue les fonctions présentes, les validations réellement ef
 - [ ] Tester la suppression de compte avec un compte jetable.
 - [ ] Valider liaison/déliaison Google et ajout/modification du mot de passe dans tous les cas de connexion.
 - [ ] Tester les limites et quotas de stockage.
-- [ ] Ajouter une interface de résolution manuelle des conflits de synchronisation si les retours bêta le justifient.
+- [x] Ajouter une interface de résolution explicite des conflits : garder la version locale ou récupérer la version cloud.
 
 ## Qualité et automatisation
 - [x] Validation statique dans GitHub Actions.
