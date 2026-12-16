@@ -40,7 +40,7 @@ Avant d'utiliser cette version de Strumi avec le projet Supabase, exécute dans 
 
 Cette migration ajoute la fonction atomique de sauvegarde conditionnelle. Elle ne supprime aucune donnée. Le même SQL est également inclus à la fin de `supabase/schema.sql` pour les nouvelles installations.
 
-La fonction s'exécute avec les permissions de l'utilisateur connecté (SECURITY INVOKER), vérifie son identité via `auth.uid()`, et ne peut enregistrer une modification que si la version cloud correspond à la version précédemment chargée par cet utilisateur.
+La fonction utilise SECURITY DEFINER avec un search_path fixe, vérifie explicitement l'identité via `auth.uid()` et n'écrit que pour cet utilisateur. Les droits INSERT/UPDATE directs sont retirés aux rôles clients : les écritures passent par cette RPC contrôlée. Une modification n'est acceptée que si la version cloud correspond à la version précédemment chargée.
 
 ## 4. Edge Functions
 
