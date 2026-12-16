@@ -57,3 +57,14 @@ Avant d'utiliser la liaison manuelle, active **Allow manual linking** dans Supab
 Important : si l'identité Google est déjà attachée à un autre utilisateur Supabase, `linkIdentity()` échoue. La liaison manuelle ne fusionne pas les lignes `songs` ni les fichiers Storage de deux utilisateurs existants. La migration de ces données doit faire l'objet d'une opération serveur dédiée, authentifiée des deux côtés, avec vérification des deux sessions et de la propriété de chaque fichier. Ne jamais déplacer les données en se basant uniquement sur une adresse e-mail et ne jamais exposer la clé `service_role` dans le navigateur.
 
 Le bouton « Ajouter / modifier mon mot de passe » utilise la mise à jour du mot de passe de l'utilisateur connecté. Vérifier le flux avec une session Google avant de considérer cette méthode comme validée.
+
+
+## 6. Migration sécurisée de deux comptes existants (backend en préparation)
+
+Le dépôt contient maintenant une Edge Function `merge-account-data` qui prépare une copie du compte source vers le compte de destination. Elle exige deux sessions Supabase valides (deux JWT distincts), vérifie que les deux utilisateurs ont la même adresse e-mail confirmée, copie les lignes `songs` et les fichiers référencés dans le bucket privé `song-media`, et conserve intégralement les données source. En cas de collision d'identifiant de morceau, un nouvel identifiant est attribué au morceau copié. Un journal privé rend les copies relançables sans dupliquer les morceaux déjà terminés.
+
+Le journal `account_merge_items` est créé par la version mise à jour de `supabase/schema.sql`. L'Edge Function est configurée avec `verify_jwt = true` et utilise uniquement la clé serveur fournie dans l'environnement Supabase. Cette clé ne doit jamais être ajoutée à `supabase-config.js` ou au navigateur.
+
+**Important :** cette première étape copie les données sans supprimer le compte source ni transférer l'identité OAuth. Elle n'est pas encore reliée à l'interface Strumi : ne lance pas de fusion manuelle et ne supprime aucun utilisateur. Le parcours d'authentification des deux comptes, l'écran de prévisualisation/confirmation, la validation après copie et le transfert final de méthode de connexion doivent être développés et testés avant toute utilisation réelle.
+
+Déploiement ultérieur (après finalisation du parcours UI) : lier le projet Supabase avec la CLI, puis déployer `supabase/functions/merge-account-data`. Exécuter d'abord la mise à jour de `supabase/schema.sql` dans SQL Editor. Ne jamais copier la clé service-role/secret dans le dépôt.
