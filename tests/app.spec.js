@@ -7,13 +7,27 @@ const AUTH_STUB = `
   const listeners = [];
   let session = window.__STRUMI_TEST_AUTH__ === false ? null : makeSession();
 
+  window.__STRUMI_SELECT_RANGES__ = [];
+  window.__STRUMI_RPC_CALLS__ = [];
   function queryBuilder() {
+    let rangeStart = 0;
+    let rangeEnd = 999;
     const builder = {
       select() { return builder; },
       eq() { return builder; },
+      order() { return builder; },
+      range(from, to) {
+        rangeStart = from;
+        rangeEnd = to;
+        window.__STRUMI_SELECT_RANGES__.push([from, to]);
+        return builder;
+      },
       maybeSingle() { return Promise.resolve({ data: null, error: null }); },
       single() { return Promise.resolve({ data: { updated_at: new Date().toISOString() }, error: null }); },
-      then(resolve, reject) { return Promise.resolve({ data: [], error: null }).then(resolve, reject); }
+      then(resolve, reject) {
+        const rows = window.__STRUMI_TEST_ROWS__ || [];
+        return Promise.resolve({ data: rows.slice(rangeStart, rangeEnd + 1), error: null }).then(resolve, reject);
+      }
     };
     return builder;
   }
@@ -58,6 +72,11 @@ const AUTH_STUB = `
               async remove() { return { error: null }; }
             };
           }
+        },
+        rpc: async (name, args) => {
+          window.__STRUMI_RPC_CALLS__.push({ name, args });
+          const configured = window.__STRUMI_TEST_RPC_RESULT__;
+          return { data: configured || [{ saved: true, updated_at: new Date().toISOString() }], error: null };
         },
         functions: { async invoke() { return { data: { ok: true }, error: null }; } }
       };
@@ -196,4 +215,34 @@ test("requires the exact confirmation phrase before enabling account deletion", 
   await page.locator("#deleteAccountPhrase").fill("Supprimer mon compte");
   await expect(page.locator("#confirmDeleteAccountBtn")).toBeEnabled();
   await page.locator("#deleteAccountDlg button").filter({ hasText: "Annuler" }).click();
+});
+
+
+test("pagination loads every cloud song beyond the default Supabase row limit", async ({ page }) => {
+  const rows = Array.from({ length: 1001 }, (_, index) => ({
+    id: "cloud-song-" + index,
+    data: { id: "cloud-song-" + index, title: "Cloud Song " + index, artist: "Test", genre: "Rock", tags: [], media: [] },
+    updated_at: new Date(1700000000000 + index).toISOString()
+  }));
+  await page.addInitScript(value => { window.__STRUMI_TEST_ROWS__ = value; }, rows);
+  await openApp(page);
+  await expect(page.locator("#count")).toContainText("1001 / 1001");
+  const ranges = await page.evaluate(() => window.__STRUMI_SELECT_RANGES__);
+  expect(ranges).toContainEqual([0, 999]);
+  expect(ranges).toContainEqual([1000, 1999]);
+});
+
+test("a concurrent cloud edit is detected without overwriting the remote version", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__STRUMI_TEST_RPC_RESULT__ = [{ saved: false, updated_at: null }];
+  });
+  await openApp(page);
+  await addSong(page, { title: "Local Conflict Copy" });
+  if ((page.viewportSize()?.width || 1280) > 760) {
+    await page.locator(".song").filter({ hasText: "Local Conflict Copy" }).click();
+  }
+  await expect(page.locator("#right")).toContainText("Conflit de synchronisation");
+  await expect(page.locator(".song").filter({ hasText: "Local Conflict Copy" })).toBeVisible();
+  const calls = await page.evaluate(() => window.__STRUMI_RPC_CALLS__);
+  expect(calls.some(call => call.name === "save_song_if_unchanged")).toBeTruthy();
 });
