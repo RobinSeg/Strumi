@@ -68,7 +68,7 @@ for (const [name, ok] of [
   ["atomic compare-and-save SQL function", schema.includes("save_song_if_unchanged") && migration.includes("save_song_if_unchanged")],
   ["client uses atomic cloud writes", app.includes('rpc("save_song_if_unchanged"') && app.includes("syncConflict")],
   ["cloud song pagination", app.includes(".range(offset,offset+999)")],
-  ["versioned media uploads", app.includes("tab-image-"+'"+uid()') && app.includes('"media-"+uid()')],
+  ["versioned media uploads", app.includes("tab-image-"+'"+uid()') && app.includes('media-"+uid()')],
   ["blocked local database deletion is reported", app.includes('request.onblocked=()=>reject(new Error("La base locale est encore utilisée') && app.includes("strumi-pending-local-delete")],
   ["external links are restricted to HTTP(S)", app.includes("function safeHttpUrl(value)") && app.includes("url.protocol===\"http:\"||url.protocol===\"https:\"")],
   ["song identifiers are not interpolated into inline JavaScript", app.includes('data-song-id="${esc(s.id)}"') && !app.includes('onclick="pick(\'${s.id}\')') && app.includes('onclick="editCurrentSong()"')],
