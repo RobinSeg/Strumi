@@ -20,7 +20,9 @@ Ce document distingue les fonctions déjà présentes, celles en cours d'intégr
 - [x] Import volontaire de la bibliothèque locale anonyme.
 - [ ] Tester réellement avec un projet Supabase configuré.
 - [ ] Valider la gestion des identités : liaison/déliaison Google et ajout/modification du mot de passe.
-- [ ] Concevoir et tester une migration serveur sécurisée pour fusionner deux comptes Supabase existants et leurs médias (sans suppression automatique).
+- [x] Ajouter une première Edge Function sécurisée pour copier les morceaux et médias entre deux sessions confirmées, avec journal de reprise et conservation de la source.
+- [ ] Relier la migration à une interface à deux authentifications, prévisualisation et confirmation explicite.
+- [ ] Finaliser le transfert de méthode de connexion et le traitement de l'ancien compte après validation complète.
 - [ ] Tester deux comptes distincts et plusieurs appareils.
 - [ ] Tester les conflits de modifications simultanées.
 - [ ] Vérifier les suppressions, les reprises après perte réseau et les limites de stockage.
