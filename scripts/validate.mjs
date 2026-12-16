@@ -67,6 +67,7 @@ for (const [name, ok] of [
   ["merge preserves source account data", mergeFunction.includes("Les lignes et les fichiers du compte source sont conservés")],
   ["public-only Supabase key configuration", config.includes("STRUMI_SUPABASE_ANON_KEY") && !/service_role\\s*=\\s*["'][^"']+["']/i.test(config)],
   ["atomic compare-and-save SQL function", schema.includes("save_song_if_unchanged") && migration.includes("save_song_if_unchanged")],
+  ["SQL function dollar quotes are complete", schema.includes("as $") && schema.includes("$;") && migration.includes("as $") && migration.includes("$;")],
   ["direct client song writes are revoked", schema.includes("revoke insert, update on table public.songs from public, anon, authenticated") && migration.includes("revoke insert, update on table public.songs from public, anon, authenticated") && migration.includes("security definer") && migration.includes("set search_path = ''") && migration.includes("p_data->>'id' is distinct from p_id")],
   ["client uses atomic cloud writes", app.includes('rpc("save_song_if_unchanged"') && app.includes("syncConflict")],
   ["cloud song pagination", app.includes(".range(offset,offset+999)")],
