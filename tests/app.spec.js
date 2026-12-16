@@ -9,6 +9,7 @@ const AUTH_STUB = `
 
   window.__STRUMI_SELECT_RANGES__ = [];
   window.__STRUMI_RPC_CALLS__ = [];
+  window.__STRUMI_UPLOADS__ = [];
   function queryBuilder() {
     let rangeStart = 0;
     let rangeEnd = 999;
@@ -72,7 +73,7 @@ const AUTH_STUB = `
         storage: {
           from() {
             return {
-              async upload() { return { error: null }; },
+              async upload(path, blob) { window.__STRUMI_UPLOADS__.push({ path, type: blob?.type }); return { error: null }; },
               async download() { return { data: null, error: null }; },
               async remove() { return { error: null }; }
             };
@@ -305,4 +306,22 @@ test("a user can explicitly choose the cloud version after a sync conflict", asy
   await expect(page.locator("#right")).toContainText("Remote Version");
   await expect(page.locator(".song").filter({ hasText: "Remote Version" })).toBeVisible();
   await expect(page.locator(".song").filter({ hasText: "Local Draft" })).toHaveCount(0);
+});
+
+
+test("editing song details does not reupload unchanged media", async ({ page }) => {
+  await openApp(page);
+  await addSong(page, { title: "Media Upload Song" });
+  await page.locator("#mf").setInputFiles({
+    name: "demo.mp3",
+    mimeType: "audio/mpeg",
+    buffer: Buffer.from("fake audio content")
+  });
+  await expect.poll(() => page.evaluate(() => window.__STRUMI_UPLOADS__.length)).toBe(1);
+  await page.getByRole("button", { name: "Modifier" }).click();
+  await page.locator("#f_t").fill("Media Upload Song Updated");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.locator("#right")).toContainText("Media Upload Song Updated");
+  await expect.poll(() => page.evaluate(() => window.__STRUMI_RPC_CALLS__.length)).toBe(2);
+  expect(await page.evaluate(() => window.__STRUMI_UPLOADS__.length)).toBe(1);
 });
