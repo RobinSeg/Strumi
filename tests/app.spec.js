@@ -177,7 +177,9 @@ test("mobile layout switches between repertoire and song details", async ({ page
   await expect(page.locator("#left")).toBeVisible();
   await page.locator(".song").filter({ hasText: "Mobile Song" }).click();
   await expect(page.locator("body")).toHaveClass(/det/);
-  await expect(page.locator("#left")).toBeHidden();
+  const leftBounds = await page.locator("#left").boundingBox();
+  expect(leftBounds).not.toBeNull();
+  expect(leftBounds.x + leftBounds.width).toBeLessThanOrEqual(1);
   await expect(page.locator("#right")).toBeVisible();
 });
 
