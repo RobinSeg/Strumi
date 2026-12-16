@@ -19,6 +19,8 @@ Ce document distingue les fonctions déjà présentes, celles en cours d'intégr
 - [x] Synchronisation des fiches et stockage privé des médias.
 - [x] Import volontaire de la bibliothèque locale anonyme.
 - [ ] Tester réellement avec un projet Supabase configuré.
+- [ ] Valider la gestion des identités : liaison/déliaison Google et ajout/modification du mot de passe.
+- [ ] Concevoir et tester une migration serveur sécurisée pour fusionner deux comptes Supabase existants et leurs médias (sans suppression automatique).
 - [ ] Tester deux comptes distincts et plusieurs appareils.
 - [ ] Tester les conflits de modifications simultanées.
 - [ ] Vérifier les suppressions, les reprises après perte réseau et les limites de stockage.
