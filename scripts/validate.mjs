@@ -48,6 +48,7 @@ const schema = read("supabase/schema.sql");
 const config = read("supabase-config.js");
 const mergeFunction = read("supabase/functions/merge-account-data/index.ts");
 const migration = read("supabase/migrations/20261216000100_atomic_song_sync.sql");
+const gitignore = read(".gitignore");
 for (const [name, ok] of [
   ["mobile viewport", app.includes("viewport-fit=cover")],
   ["password recovery handler", app.includes('event==="PASSWORD_RECOVERY"') && app.includes("authUpdatePassword")],
@@ -74,7 +75,9 @@ for (const [name, ok] of [
   ["external links are restricted to HTTP(S)", app.includes("function safeHttpUrl(value)") && app.includes("url.protocol===\"http:\"||url.protocol===\"https:\"")],
   ["song identifiers are not interpolated into inline JavaScript", app.includes('data-song-id="${esc(s.id)}"') && !app.includes('onclick="pick(\'${s.id}\')') && app.includes('onclick="editCurrentSong()"')],
   ["conflicts offer explicit local or cloud resolution", app.includes("resolveSongConflict(choice)") && app.includes("Garder ma version") && app.includes("Utiliser la version cloud")],
-  ["Playwright covers cloud pagination, conflict resolution and unsafe links", read("tests/app.spec.js").includes("pagination loads every cloud song") && read("tests/app.spec.js").includes("concurrent cloud edit is detected") && read("tests/app.spec.js").includes("imported external links cannot execute script URLs")]
+  ["local secret files are ignored", gitignore.includes(".env") && gitignore.includes("supabase/.temp/")],
+  ["unchanged media is not uploaded repeatedly", app.includes("cloudBlobSynced") && read("tests/app.spec.js").includes("does not reupload unchanged media")],
+  ["Playwright covers cloud pagination, conflict resolution and unsafe links", read("tests/app.spec.js").includes("pagination loads every cloud song") && read("tests/app.spec.js").includes("concurrent cloud edit is detected") && read("tests/app.spec.js").includes("imported external links cannot execute script URLs") && read("tests/app.spec.js").includes("explicitly choose the cloud version")]
 ]) {
   if (ok) pass(name); else fail(name, "expected implementation marker is missing");
 }
