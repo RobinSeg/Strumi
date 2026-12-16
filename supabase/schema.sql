@@ -81,3 +81,53 @@ create table if not exists public.account_merge_items (
 alter table public.account_merge_items enable row level security;
 revoke all on table public.account_merge_items from anon, authenticated;
 grant all on table public.account_merge_items to service_role;
+
+
+-- Synchronisation optimiste : un client ne peut enregistrer une version que si
+-- la ligne cloud n'a pas changé depuis la dernière version qu'il a chargée.
+-- Une insertion n'est acceptée que si l'identifiant n'existe pas déjà.
+create or replace function public.save_song_if_unchanged(
+  p_id text,
+  p_data jsonb,
+  p_expected_updated_at timestamptz default null
+)
+returns table(saved boolean, updated_at timestamptz)
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_updated_at timestamptz;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentification requise.';
+  end if;
+  if p_id is null or length(p_id) = 0 or p_data is null then
+    raise exception 'Identifiant ou données du morceau invalides.';
+  end if;
+
+  if p_expected_updated_at is null then
+    insert into public.songs (id, user_id, data, updated_at)
+    values (p_id, auth.uid(), p_data, clock_timestamp())
+    on conflict (id) do nothing
+    returning public.songs.updated_at into v_updated_at;
+  else
+    update public.songs
+       set data = p_data,
+           updated_at = clock_timestamp()
+     where id = p_id
+       and user_id = auth.uid()
+       and updated_at = p_expected_updated_at
+    returning public.songs.updated_at into v_updated_at;
+  end if;
+
+  if v_updated_at is null then
+    return query select false, null::timestamptz;
+  else
+    return query select true, v_updated_at;
+  end if;
+end;
+$$;
+
+revoke all on function public.save_song_if_unchanged(text, jsonb, timestamptz) from public, anon;
+grant execute on function public.save_song_if_unchanged(text, jsonb, timestamptz) to authenticated;
