@@ -180,3 +180,17 @@ test("mobile layout switches between repertoire and song details", async ({ page
   await expect(page.locator("#left")).toBeHidden();
   await expect(page.locator("#right")).toBeVisible();
 });
+
+test("requires the exact confirmation phrase before enabling account deletion", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#menuBtn").click();
+  await page.getByRole("button", { name: /Paramètres/ }).click();
+  await page.locator("#deleteAccountBtn").click();
+  await expect(page.locator("#deleteAccountDlg")).toBeVisible();
+  await expect(page.locator("#confirmDeleteAccountBtn")).toBeDisabled();
+  await page.locator("#deleteAccountPhrase").fill("Supprimer mon compte ");
+  await expect(page.locator("#confirmDeleteAccountBtn")).toBeDisabled();
+  await page.locator("#deleteAccountPhrase").fill("Supprimer mon compte");
+  await expect(page.locator("#confirmDeleteAccountBtn")).toBeEnabled();
+  await page.locator("#deleteAccountDlg button").filter({ hasText: "Annuler" }).click();
+});
