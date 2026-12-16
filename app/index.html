@@ -414,6 +414,12 @@ async function deleteLocalAccountDatabase(userId){
 async function cleanupPendingLocalAccountDatabase(){
  const userId=localStorage.getItem("strumi-pending-local-delete");
  if(!userId)return;
+ // A crash may have happened after the server deletion but before local sign-out.
+ // Never reopen that deleted account's local library while cleanup is pending.
+ if(authUser?.id===userId){
+  authUser=null;offlineUserId=null;updateAuthUI(null);
+  if(supabaseClient)await supabaseClient.auth.signOut({scope:"local"});
+ }
  try{await deleteLocalAccountDatabase(userId);localStorage.removeItem("strumi-pending-local-delete")}
  catch(error){warn="Nettoyage local à terminer : "+(error.message||"ferme les autres onglets Strumi puis recharge l'application.")}
 }
