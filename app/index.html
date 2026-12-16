@@ -87,6 +87,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
   <button id="setPasswordBtn" onclick="authUpdatePassword()">Ajouter / modifier mon mot de passe</button>
  </section>
  <button id="migrateBtn" onclick="migrateGuestLibrary()" hidden>Importer les morceaux de cet appareil dans mon compte</button>
+ <section id="accountMergeSettings" class="auth-note" hidden style="border-top:1px solid var(--bd);padding-top:12px">
+  <h2>Récupérer une ancienne bibliothèque</h2>
+  <p class="auth-note">Si tu possèdes un ancien compte e-mail avec la même adresse, reconnecte-le ici pour vérifier les deux comptes et prévisualiser la copie vers ce compte. Le compte source ne sera pas supprimé.</p>
+  <label>Mot de passe de l'ancien compte e-mail</label>
+  <input id="mergeSourcePassword" type="password" autocomplete="current-password" placeholder="Mot de passe de l'ancien compte">
+  <div class="row"><button id="previewMergeBtn" onclick="previewAccountMerge()">Vérifier et prévisualiser</button></div>
+  <p id="mergeStatus" class="auth-note" aria-live="polite"></p>
+  <button id="confirmMergeBtn" class="pri" onclick="confirmAccountMerge()" hidden>Confirmer la copie des morceaux</button>
+ </section>
  <div class="row sp"><button onclick="authDlg.close()">Fermer</button><button id="authSignOut" onclick="authSignOut()" hidden>Se déconnecter</button></div>
 </dialog>
 <dialog id="dlg">
@@ -118,6 +127,8 @@ let db=null,songs=[],selId=null,editId=null,q="",fg="",ft="",sortBy="title",time
 
 const authDlg=$("#authDlg");
 let supabaseClient=null,authUser=null,offlineUserId=null,syncing=false,syncQueue=Promise.resolve();
+let mergeSourceClient=null,mergeSourceAccessToken=null,mergePreviewData=null;
+
 function openAuth(){authDlg.showModal()}
 function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
 function authFeedback(message){$("#authMessage").textContent=message}
@@ -129,6 +140,8 @@ function updateAuthUI(user){
  $("#authSignOut").hidden=!user;
  $("#migrateBtn").hidden=!user;
  $("#identitySettings").hidden=!user;
+ $("#accountMergeSettings").hidden=!user;
+ if(!user){mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;$("#confirmMergeBtn").hidden=true;$("#mergeStatus").textContent="";}
  if(user){authFeedback("Connecté avec "+user.email+". Les morceaux de ce compte sont synchronisés.");refreshIdentitySettings()}
 }
 async function setupAuth(){
@@ -208,6 +221,49 @@ async function unlinkGoogleIdentity(){
  const {error}=await supabaseClient.auth.unlinkIdentity(google);
  if(error){authFeedback("Déliaison impossible : "+error.message);return}
  authFeedback("Google a été délié de ce compte.");refreshIdentitySettings();
+}
+async function previewAccountMerge(){
+ if(!authUser||!supabaseClient){$("#mergeStatus").textContent="Connecte-toi d'abord au compte qui recevra les morceaux.";return}
+ const password=$("#mergeSourcePassword").value;
+ if(!password){$("#mergeStatus").textContent="Renseigne le mot de passe de l'ancien compte e-mail.";return}
+ if(!window.supabase){$("#mergeStatus").textContent="Le service Supabase est indisponible.";return}
+ $("#previewMergeBtn").disabled=true;$("#confirmMergeBtn").hidden=true;
+ $("#mergeStatus").textContent="Vérification de l'ancien compte…";
+ try{
+  const sourceClient=window.supabase.createClient(window.STRUMI_SUPABASE_URL,window.STRUMI_SUPABASE_ANON_KEY,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  const {data,error}=await sourceClient.auth.signInWithPassword({email:authUser.email,password});
+  $("#mergeSourcePassword").value="";
+  if(error||!data?.session?.access_token)throw error||new Error("Impossible de vérifier l'ancien compte.");
+  if(data.user?.id===authUser.id)throw new Error("Ce mot de passe ouvre déjà le compte actuel : aucune fusion n'est nécessaire.");
+  if(String(data.user?.email||"").toLowerCase()!==String(authUser.email||"").toLowerCase())throw new Error("L'ancien compte doit utiliser la même adresse e-mail.");
+  mergeSourceClient=sourceClient;mergeSourceAccessToken=data.session.access_token;
+  const {data:preview,error:invokeError}=await supabaseClient.functions.invoke("merge-account-data",{body:{action:"preview",sourceAccessToken:mergeSourceAccessToken}});
+  if(invokeError)throw invokeError;
+  if(!preview?.ok)throw new Error(preview?.error||"Prévisualisation impossible.");
+  mergePreviewData=preview;
+  $("#mergeStatus").textContent="Prévisualisation : "+preview.sourceSongs+" morceau(x) dans l'ancien compte, "+preview.targetSongs+" dans le compte actuel. "+preview.toCopy+" morceau(x) à copier ; "+preview.idConflicts+" identifiant(s) à adapter. "+preview.sourceMediaFiles+" référence(s) de fichier média dans la source. Aucune donnée n'a été modifiée.";
+  $("#confirmMergeBtn").hidden=preview.toCopy===0;
+  if(preview.toCopy===0)$("#mergeStatus").textContent+=" Il n'y a aucun morceau restant à copier.";
+ }catch(e){
+  mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+  $("#mergeStatus").textContent="Prévisualisation impossible : "+(e.message||"erreur inconnue")+". Vérifie que la fonction serveur est déployée et que les deux adresses sont confirmées.";
+ }finally{$("#previewMergeBtn").disabled=false}
+}
+async function confirmAccountMerge(){
+ if(!authUser||!mergeSourceAccessToken||!mergePreviewData){$("#mergeStatus").textContent="Relance d'abord la vérification des deux comptes.";return}
+ if(!confirm("Copier "+mergePreviewData.toCopy+" morceau(x) de l'ancien compte vers le compte actuellement connecté ? Les données source resteront intactes."))return;
+ $("#confirmMergeBtn").disabled=true;$("#mergeStatus").textContent="Copie des morceaux et des médias en cours… Ne ferme pas cette fenêtre.";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("merge-account-data",{body:{action:"copy",sourceAccessToken:mergeSourceAccessToken}});
+  if(error)throw error;
+  if(!data?.ok)throw new Error(data?.error||"La copie n'a pas été confirmée.");
+  mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+  $("#confirmMergeBtn").hidden=true;
+  $("#mergeStatus").textContent="Copie terminée : "+data.copied+" nouveau(x) morceau(x) copié(s), "+data.alreadyCopied+" déjà traité(s). Les données et le compte source sont conservés. Déconnecte-toi puis reconnecte-toi pour recharger la bibliothèque complète.";
+  await syncAccountLibrary();
+ }catch(e){
+  $("#mergeStatus").textContent="Copie interrompue : "+(e.message||"erreur inconnue")+". Les données source sont conservées. Tu peux refaire la prévisualisation puis relancer la copie ; elle est conçue pour être relançable.";
+ }finally{$("#confirmMergeBtn").disabled=false}
 }
 async function authReset(){
  if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
