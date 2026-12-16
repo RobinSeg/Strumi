@@ -1,12 +1,16 @@
 -- Atomic optimistic concurrency control for Strumi song synchronization.
 create or replace function public.save_song_if_unchanged(p_id text, p_data jsonb, p_expected_updated_at timestamptz default null)
 returns table(saved boolean, updated_at timestamptz)
-language plpgsql security invoker set search_path = public
+language plpgsql security definer set search_path = public
 as $$
 declare v_updated_at timestamptz;
 begin
   if auth.uid() is null then raise exception 'Authentification requise.'; end if;
-  if p_id is null or length(p_id) = 0 or p_data is null then raise exception 'Identifiant ou données du morceau invalides.'; end if;
+  if p_id is null or length(p_id) = 0 or p_data is null
+     or jsonb_typeof(p_data) <> 'object'
+     or p_data->>'id' is distinct from p_id then
+    raise exception 'Identifiant ou données du morceau invalides.';
+  end if;
   if p_expected_updated_at is null then
     insert into public.songs (id, user_id, data, updated_at) values (p_id, auth.uid(), p_data, clock_timestamp())
     on conflict (id) do nothing returning public.songs.updated_at into v_updated_at;
