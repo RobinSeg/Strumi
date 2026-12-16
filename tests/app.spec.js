@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 
-const AUTH_STUB = \`
+const AUTH_STUB = `
 (() => {
   const user = { id: "playwright-user", email: "playwright@example.test" };
   const makeSession = () => ({ access_token: "playwright-token", user });
@@ -64,7 +64,7 @@ const AUTH_STUB = \`
     }
   };
 })();
-\`;
+`;
 
 test.beforeEach(async ({ page }) => {
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route =>
@@ -117,7 +117,7 @@ test("signs in and then opens the repertoire", async ({ page }) => {
   await page.locator("#authEmail").fill("playwright@example.test");
   await page.locator("#authPassword").fill("test-password");
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.locator("#authDlg")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#authDlg")).toBeHidden();
   await expect(page.locator("#list")).toBeVisible();
   await expect(page.locator("#menuBtn")).toBeVisible();
 });
