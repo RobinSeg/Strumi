@@ -44,11 +44,11 @@ node scripts/validate.mjs
 
 1. Crée un projet Supabase.
 2. Active les fournisseurs d'authentification souhaités.
-3. Exécute `supabase/schema.sql` dans le SQL Editor.
+3. Pour une nouvelle base, exécute `supabase/schema.sql`. Pour un projet existant, applique la migration `supabase/migrations/20261216000100_atomic_song_sync.sql` dans le SQL Editor.
 4. Remplace les valeurs fictives dans `supabase-config.js` par l'URL du projet et la clé publishable/anon.
 5. N'ajoute jamais de clé `service_role` au dépôt ou au navigateur.
 
-Les connexions et synchronisations cloud ne sont pas prêtes pour un lancement public tant que les tests réels Supabase, multi-comptes, multi-appareils et hors ligne ne sont pas validés.
+Les essais manuels de connexion, comptes multiples, appareils et médias ont déjà été validés. La bêta reste conditionnée à la migration SQL, aux essais de conflits réels, à la reprise réseau, à la vérification des permissions RLS/Storage et à un test de suppression avec un compte jetable. Consulte `SUPABASE_SETUP.md` et `ROADMAP.md` pour la checklist à jour.
 
 ## Publication
 
