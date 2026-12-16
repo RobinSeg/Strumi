@@ -79,6 +79,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
  <div class="row sp"><button onclick="authGoogle()">Continuer avec Google</button><button onclick="authReset()">Mot de passe oublié</button></div>
  <button id="authUpdateBtn" class="pri sp" onclick="authUpdatePassword()" hidden>Enregistrer le nouveau mot de passe</button>
  <p class="auth-note">Tes morceaux sont conservés localement et synchronisés avec ton compte lorsque la connexion cloud est configurée.</p>
+ <section id="identitySettings" class="auth-note" hidden style="border-top:1px solid var(--bd);padding-top:12px">
+  <h2>Méthodes de connexion</h2>
+  <p id="identityStatus" aria-live="polite">Chargement des méthodes…</p>
+  <div class="row"><button id="linkGoogleBtn" onclick="linkGoogleIdentity()">Lier Google à ce compte</button><button id="unlinkGoogleBtn" onclick="unlinkGoogleIdentity()" hidden>Délier Google</button></div>
+  <p class="auth-note">Tu peux aussi définir un mot de passe pour te connecter avec ton adresse e-mail.</p>
+  <button id="setPasswordBtn" onclick="authUpdatePassword()">Ajouter / modifier mon mot de passe</button>
+ </section>
  <button id="migrateBtn" onclick="migrateGuestLibrary()" hidden>Importer les morceaux de cet appareil dans mon compte</button>
  <div class="row sp"><button onclick="authDlg.close()">Fermer</button><button id="authSignOut" onclick="authSignOut()" hidden>Se déconnecter</button></div>
 </dialog>
@@ -121,7 +128,8 @@ function updateAuthUI(user){
  $("#accountStatus").textContent=user?("Connecté : "+user.email):offlineUserId?"Compte précédent : bibliothèque locale disponible":"Non connecté — bibliothèque locale";
  $("#authSignOut").hidden=!user;
  $("#migrateBtn").hidden=!user;
- if(user)authFeedback("Connecté avec "+user.email+". Les morceaux de ce compte sont synchronisés.");
+ $("#identitySettings").hidden=!user;
+ if(user){authFeedback("Connecté avec "+user.email+". Les morceaux de ce compte sont synchronisés.");refreshIdentitySettings()}
 }
 async function setupAuth(){
  if(!authConfigured()||!window.supabase){offlineUserId=localStorage.getItem("strumi-last-user-id");$("#accountStatus").textContent=offlineUserId?"Compte local disponible hors connexion":"Connexion à configurer";return}
@@ -170,6 +178,36 @@ async function authGoogle(){
  if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
  const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href.split("#")[0]}});
  if(error)authFeedback(error.message);
+}
+async function refreshIdentitySettings(){
+ if(!authUser||!supabaseClient)return;
+ $("#identityStatus").textContent="Chargement des méthodes de connexion…";
+ const {data,error}=await supabaseClient.auth.getUserIdentities();
+ if(error){$("#identityStatus").textContent="Impossible de charger les méthodes : "+error.message;return}
+ const identities=data?.identities||[];
+ const providers=[...new Set(identities.map(x=>x.provider))];
+ $("#identityStatus").textContent="Méthodes liées : "+(providers.length?providers.map(p=>p==="email"?"E-mail":p==="google"?"Google":p).join(", "):"aucune identité détectée");
+ const hasGoogle=providers.includes("google");
+ $("#linkGoogleBtn").hidden=hasGoogle;
+ $("#unlinkGoogleBtn").hidden=!hasGoogle||identities.length<2;
+ $("#setPasswordBtn").textContent=providers.includes("email")?"Modifier mon mot de passe":"Ajouter un mot de passe";
+}
+async function linkGoogleIdentity(){
+ if(!authUser||!supabaseClient)return;
+ const {error}=await supabaseClient.auth.linkIdentity({provider:"google",options:{redirectTo:location.href.split("#")[0]}});
+ if(error)authFeedback("Liaison Google impossible : "+error.message);
+}
+async function unlinkGoogleIdentity(){
+ if(!authUser||!supabaseClient)return;
+ if(!confirm("Délier Google de ce compte ? Vérifie qu'une autre méthode de connexion fonctionne avant de continuer."))return;
+ const {data,error:loadError}=await supabaseClient.auth.getUserIdentities();
+ if(loadError){authFeedback("Impossible de lire les identités : "+loadError.message);return}
+ const identities=data?.identities||[],google=identities.find(x=>x.provider==="google");
+ if(!google){authFeedback("Aucune identité Google n'est liée.");return}
+ if(identities.length<2){authFeedback("Impossible de délier Google : ajoute d'abord une autre méthode de connexion.");return}
+ const {error}=await supabaseClient.auth.unlinkIdentity(google);
+ if(error){authFeedback("Déliaison impossible : "+error.message);return}
+ authFeedback("Google a été délié de ce compte.");refreshIdentitySettings();
 }
 async function authReset(){
  if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
