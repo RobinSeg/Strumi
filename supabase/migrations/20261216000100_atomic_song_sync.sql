@@ -1,7 +1,7 @@
 -- Atomic optimistic concurrency control for Strumi song synchronization.
 create or replace function public.save_song_if_unchanged(p_id text, p_data jsonb, p_expected_updated_at timestamptz default null)
 returns table(saved boolean, updated_at timestamptz)
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = ''
 as $$
 declare v_updated_at timestamptz;
 begin
