@@ -70,6 +70,9 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route =>
     route.fulfill({ status: 200, contentType: "text/javascript", body: AUTH_STUB })
   );
+  await page.route("**/supabase-config.js", route =>
+    route.fulfill({ status: 200, contentType: "text/javascript", body: 'window.STRUMI_SUPABASE_URL = "https://playwright.supabase.co"; window.STRUMI_SUPABASE_ANON_KEY = "playwright-anon-key";' })
+  );
   await page.route("https://itunes.apple.com/**", route =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ results: [] }) })
   );
@@ -79,7 +82,7 @@ async function openApp(page, { authenticated = true } = {}) {
   await page.addInitScript(value => { window.__STRUMI_TEST_AUTH__ = value; }, authenticated);
   await page.goto("/app/");
   if (authenticated) {
-    await expect(page.locator("#authDlg")).not.toHaveAttribute("open", "");
+    await expect(page.locator("#authDlg")).toBeHidden();
     await expect(page.locator("#list")).toBeVisible();
   } else {
     await expect(page.locator("#authDlg")).toBeVisible();
@@ -89,7 +92,7 @@ async function openApp(page, { authenticated = true } = {}) {
 }
 
 async function addSong(page, { title, artist = "Test Artist", genre = "Rock", tags = "test" }) {
-  await page.locator("#left .head button").click();
+  await page.locator("#addSongBtn").click();
   await page.locator("#f_t").fill(title);
   await page.locator("#f_a").fill(artist);
   await page.locator("#f_g").fill(genre);
