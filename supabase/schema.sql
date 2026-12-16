@@ -93,7 +93,7 @@ create or replace function public.save_song_if_unchanged(
 )
 returns table(saved boolean, updated_at timestamptz)
 language plpgsql
-security invoker
+security definer
 set search_path = public
 as $$
 declare
@@ -131,5 +131,7 @@ begin
 end;
 $$;
 
+-- Clients must use the guarded RPC instead of direct INSERT/UPDATE calls.
+revoke insert, update on table public.songs from public, anon, authenticated;
 revoke all on function public.save_song_if_unchanged(text, jsonb, timestamptz) from public, anon;
 grant execute on function public.save_song_if_unchanged(text, jsonb, timestamptz) to authenticated;
