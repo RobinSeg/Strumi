@@ -31,6 +31,28 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
 .menu-item:hover{background:var(--chip)}
 .menu-item span{width:24px;text-align:center;font-size:19px;color:var(--ac)}
 body.menu-open{overflow:hidden}
+body.settings-page{overflow-x:hidden}
+.settings-page{max-width:760px;margin:0 auto;padding:24px 18px 40px;min-height:calc(100dvh - 58px);display:flex;flex-direction:column;gap:14px}
+.settings-page[hidden]{display:none}
+.settings-page-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:8px}
+.settings-page-head h2{font-size:24px;margin:0}
+.settings-back{white-space:nowrap;min-height:42px}
+.settings-section{background:var(--surf);border:1px solid var(--bd);border-radius:13px;overflow:hidden}
+.settings-section summary{cursor:pointer;list-style:none;padding:17px 18px;font-weight:650;display:flex;align-items:center;justify-content:space-between}
+.settings-section summary::-webkit-details-marker{display:none}
+.settings-section summary:after{content:"⌄";font-size:20px;color:var(--mut);transition:transform .2s ease}
+.settings-section[open] summary:after{transform:rotate(180deg)}
+.settings-section-body{padding:0 18px 18px;border-top:1px solid var(--bd)}
+.settings-bottom-actions{margin-top:auto;padding-top:24px;display:grid;gap:10px}
+.settings-bottom-actions button{width:100%;min-height:48px;font-weight:650}
+.signout-button{background:var(--ac);border-color:var(--ac);color:var(--act)}
+.delete-account-button{background:#b42336;color:#fff;border:1px solid #b42336}
+.delete-dialog{padding:22px;max-width:440px}
+.delete-dialog h2{font-size:21px}
+.delete-dialog p{margin:12px 0}
+.delete-dialog .row{margin-top:16px}
+.delete-dialog .row button{min-height:44px}
+.delete-dialog #confirmDeleteAccountBtn:disabled{opacity:.45;cursor:not-allowed}
 .app{display:grid;grid-template-columns:minmax(0,420px);justify-content:center;gap:16px;max-width:1180px;margin:0 auto;padding:18px;transition:grid-template-columns .32s ease}
 .app.has-selection{grid-template-columns:minmax(280px,340px) minmax(0,1fr);justify-content:stretch}
 .app:not(.has-selection) #right{display:none}
@@ -134,29 +156,47 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
  </div>
  <button id="authUpdateBtn" class="pri sp" onclick="authUpdatePassword()" hidden>Enregistrer le nouveau mot de passe</button>
 </dialog>
-<dialog id="accountSettingsDlg">
- <h2>Paramètres du compte</h2>
- <p id="settingsAccountStatus" class="mut" aria-live="polite"></p>
- <section id="identitySettings" class="auth-note">
-  <h2>Méthodes de connexion</h2>
-  <p id="identityStatus" aria-live="polite">Chargement des méthodes…</p>
-  <div class="row"><button id="linkGoogleBtn" onclick="linkGoogleIdentity()">Lier Google à ce compte</button><button id="unlinkGoogleBtn" onclick="unlinkGoogleIdentity()" hidden>Délier Google</button></div>
-  <p class="auth-note">Tu peux aussi définir un mot de passe pour te connecter avec ton adresse e-mail.</p>
-  <label for="accountNewPassword">Nouveau mot de passe</label>
-  <input id="accountNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 8 caractères">
-  <button id="setPasswordBtn" class="sp" onclick="authUpdatePassword()">Ajouter / modifier mon mot de passe</button>
- </section>
- <button id="migrateBtn" class="sp" onclick="migrateGuestLibrary()">Importer les morceaux de cet appareil dans mon compte</button>
- <section id="accountMergeSettings" class="auth-note" style="border-top:1px solid var(--bd);padding-top:12px">
-  <h2>Récupérer une ancienne bibliothèque</h2>
-  <p class="auth-note">Si tu possèdes un ancien compte e-mail avec la même adresse, reconnecte-le ici pour vérifier les deux comptes et prévisualiser la copie vers ce compte. Le compte source ne sera pas supprimé.</p>
-  <label>Mot de passe de l'ancien compte e-mail</label>
-  <input id="mergeSourcePassword" type="password" autocomplete="current-password" placeholder="Mot de passe de l'ancien compte">
-  <div class="row"><button id="previewMergeBtn" onclick="previewAccountMerge()">Vérifier et prévisualiser</button></div>
-  <p id="mergeStatus" class="auth-note" aria-live="polite"></p>
-  <button id="confirmMergeBtn" class="pri" onclick="confirmAccountMerge()" hidden>Confirmer la copie des morceaux</button>
- </section>
- <div class="row sp"><button onclick="accountSettingsDlg.close()">Fermer</button><button id="authSignOut" onclick="authSignOut()">Se déconnecter</button></div>
+<main id="accountSettingsPage" class="settings-page" hidden>
+ <div class="settings-page-head"><button onclick="goToSongList()" class="settings-back">← Bibliothèque</button><div><h2>Paramètres</h2><p id="settingsAccountStatus" class="mut" aria-live="polite"></p></div></div>
+ <details id="identitySettings" class="settings-section">
+  <summary>Méthodes de connexion</summary>
+  <div class="settings-section-body">
+   <p id="identityStatus" aria-live="polite">Chargement des méthodes…</p>
+   <div class="row"><button id="linkGoogleBtn" onclick="linkGoogleIdentity()">Lier Google à ce compte</button><button id="unlinkGoogleBtn" onclick="unlinkGoogleIdentity()" hidden>Délier Google</button></div>
+   <p class="auth-note">Tu peux aussi définir un mot de passe pour te connecter avec ton adresse e-mail.</p>
+   <label for="accountNewPassword">Nouveau mot de passe</label>
+   <input id="accountNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 8 caractères">
+   <button id="setPasswordBtn" class="sp" onclick="authUpdatePassword()">Ajouter / modifier mon mot de passe</button>
+  </div>
+ </details>
+ <details id="accountMergeSettings" class="settings-section">
+  <summary>Récupérer une ancienne bibliothèque</summary>
+  <div class="settings-section-body">
+   <p class="auth-note">Si tu possèdes un ancien compte e-mail avec la même adresse, reconnecte-le ici pour vérifier les deux comptes et prévisualiser la copie vers ce compte. Le compte source ne sera pas supprimé.</p>
+   <label for="mergeSourcePassword">Mot de passe de l'ancien compte e-mail</label>
+   <input id="mergeSourcePassword" type="password" autocomplete="current-password" placeholder="Mot de passe de l'ancien compte">
+   <div class="row"><button id="previewMergeBtn" onclick="previewAccountMerge()">Vérifier et prévisualiser</button></div>
+   <p id="mergeStatus" class="auth-note" aria-live="polite"></p>
+   <button id="confirmMergeBtn" class="pri" onclick="confirmAccountMerge()" hidden>Confirmer la copie des morceaux</button>
+  </div>
+ </details>
+ <button id="migrateBtn" class="settings-secondary" onclick="migrateGuestLibrary()">Importer les morceaux de cet appareil dans mon compte</button>
+ <div class="settings-bottom-actions">
+  <button id="authSignOut" class="signout-button" onclick="authSignOut()">Se déconnecter</button>
+  <button id="deleteAccountBtn" class="delete-account-button" onclick="openDeleteAccountDialog()">Supprimer le compte</button>
+ </div>
+</main>
+<dialog id="deleteAccountDlg" class="delete-dialog">
+ <h2>Supprimer mon compte</h2>
+ <p>Cette action est définitive. Ton compte Strumi, tes morceaux, tes tablatures et tes fichiers média stockés dans Strumi seront supprimés.</p>
+ <p>Pour confirmer, écris exactement :</p>
+ <strong>Supprimer mon compte</strong>
+ <input id="deleteAccountPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="Supprimer mon compte">
+ <p id="deleteAccountStatus" class="mut" aria-live="polite"></p>
+ <div class="row">
+  <button onclick="closeDeleteAccountDialog()">Annuler</button>
+  <button id="confirmDeleteAccountBtn" class="delete-account-button" onclick="confirmDeleteAccount()" disabled>Supprimer définitivement</button>
+ </div>
 </dialog>
 <dialog id="dlg">
  <h2 id="dt">Morceau</h2>
@@ -185,23 +225,23 @@ let db=null,songs=[],selId=null,editId=null,q="",fg="",ft="",sortBy="title",time
 
 
 
-const authDlg=$("#authDlg"),accountSettingsDlg=$("#accountSettingsDlg");
+const authDlg=$("#authDlg");
 let supabaseClient=null,authUser=null,offlineUserId=null,syncing=false,syncQueue=Promise.resolve();
 let mergeSourceClient=null,mergeSourceAccessToken=null,mergePreviewData=null;
 
 function toggleSideMenu(){if(!authUser)return;const open=!$("#sideMenu").classList.contains("open");$("#sideMenu").classList.toggle("open",open);$("#sideMenu").setAttribute("aria-hidden",String(!open));$("#menuBackdrop").hidden=!open;requestAnimationFrame(()=>$("#menuBackdrop").classList.toggle("open",open));$("#menuBtn").setAttribute("aria-expanded",String(open));document.body.classList.toggle("menu-open",open)}
 function closeSideMenu(){$("#sideMenu").classList.remove("open");$("#sideMenu").setAttribute("aria-hidden","true");$("#menuBackdrop").classList.remove("open");$("#menuBackdrop").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false");document.body.classList.remove("menu-open")}
-function goToSongList(){closeSideMenu();back();$("#left").scrollIntoView({behavior:"smooth",block:"start"})}
+function goToSongList(){closeSideMenu();$("#accountSettingsPage").hidden=true;$(".app").hidden=false;back();$("#left").scrollIntoView({behavior:"smooth",block:"start"})}
 function goToSettings(){closeSideMenu();openAccountSettings()}
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("#sideMenu").classList.contains("open"))closeSideMenu()});
 function openAuth(){if(!authUser)return;openAccountSettings()}
-function openAccountSettings(){if(!authUser)return;$("#settingsAccountStatus").textContent="Connecté avec "+(authUser.email||"Google");accountSettingsDlg.showModal()}
+function openAccountSettings(){if(!authUser)return;$("#settingsAccountStatus").textContent="Connecté avec "+(authUser.email||"Google");$(".app").hidden=true;$("#accountSettingsPage").hidden=false;window.scrollTo({top:0,behavior:"smooth"});refreshIdentitySettings()}
 function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
 function authFeedback(message){$("#authMessage").textContent=message}
 function updateAuthUI(user){
  authUser=user||null;offlineUserId=user?.id||null;
  if(user){localStorage.setItem("strumi-last-user-id",user.id);document.body.classList.remove("auth-required");if(authDlg.open)authDlg.close();}
- else{localStorage.removeItem("strumi-last-user-id");document.body.classList.add("auth-required");if(accountSettingsDlg.open)accountSettingsDlg.close();}
+ else{localStorage.removeItem("strumi-last-user-id");document.body.classList.add("auth-required");if(!user){$("#accountSettingsPage").hidden=true;$(".app").hidden=false;}}
  $("#accountStatus").textContent=user?("Connecté : "+user.email):"Connexion requise";
  $("#menuBtn").hidden=!user;
  $("#authSignOut").hidden=!user;
@@ -340,19 +380,42 @@ async function authReset(){
 }
 async function authUpdatePassword(){
  if(!supabaseClient){authFeedback("La connexion n’est pas configurée.");return}
- const password=accountSettingsDlg.open?$("#accountNewPassword").value:$("#authPassword").value;
+ const password=!$("#accountSettingsPage").hidden?$("#accountNewPassword").value:$("#authPassword").value;
  if(password.length<8){authFeedback("Le nouveau mot de passe doit contenir au moins 8 caractères.");return}
  const {error}=await supabaseClient.auth.updateUser({password});
  if(error){authFeedback("Mise à jour impossible : "+error.message);return}
  $("#authUpdateBtn").hidden=true;$("#authPassword").value="";$("#accountNewPassword").value="";
  $("#authPassword").autocomplete="current-password";
  authFeedback("Mot de passe mis à jour.");
- if(accountSettingsDlg.open)accountSettingsDlg.close();else authDlg.close();
+ if(!$("#accountSettingsPage").hidden)$("#accountNewPassword").value="";else authDlg.close();
 }
 async function authSignOut(){
  if(!supabaseClient)return;
  const {error}=await supabaseClient.auth.signOut();
- authFeedback(error?error.message:"Déconnexion effectuée.");if(!error){accountSettingsDlg.close();if(!authDlg.open)authDlg.showModal();}
+ authFeedback(error?error.message:"Déconnexion effectuée.");if(!error){$("#accountSettingsPage").hidden=true;$(".app").hidden=false;if(!authDlg.open)authDlg.showModal();}
+}
+function openDeleteAccountDialog(){$("#deleteAccountPhrase").value="";$("#deleteAccountStatus").textContent="";$("#confirmDeleteAccountBtn").disabled=true;$("#deleteAccountDlg").showModal()}
+function closeDeleteAccountDialog(){$("#deleteAccountDlg").close()}
+$("#deleteAccountPhrase").addEventListener("input",()=>{$("#confirmDeleteAccountBtn").disabled=$("#deleteAccountPhrase").value!=="Supprimer mon compte"});
+async function deleteLocalAccountDatabase(userId){
+ if(db){db.close();db=null}
+ await new Promise(resolve=>{const request=indexedDB.deleteDatabase("repertoire-guitare-"+userId);request.onsuccess=()=>resolve();request.onerror=()=>resolve();request.onblocked=()=>resolve()});
+}
+async function confirmDeleteAccount(){
+ if(!authUser||!supabaseClient||$("#deleteAccountPhrase").value!=="Supprimer mon compte")return;
+ const button=$("#confirmDeleteAccountBtn");button.disabled=true;button.textContent="Suppression en cours…";$("#deleteAccountStatus").textContent="Suppression du compte et de ses données…";
+ try{
+  const userId=authUser.id;
+  const {data,error}=await supabaseClient.functions.invoke("delete-account-data",{body:{confirmation:"Supprimer mon compte"}});
+  if(error)throw new Error(error.message||"La suppression a échoué.");
+  if(data?.error)throw new Error(data.error);
+  await deleteLocalAccountDatabase(userId);
+  songs=[];selId=null;localStorage.removeItem("strumi-last-user-id");
+  await supabaseClient.auth.signOut({scope:"local"});
+  authUser=null;offlineUserId=null;mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+  $("#deleteAccountDlg").close();$("#accountSettingsPage").hidden=true;$(".app").hidden=false;
+  updateAuthUI(null);await init();if(!authDlg.open)authDlg.showModal();
+ }catch(error){$("#deleteAccountStatus").textContent="Suppression impossible : "+(error.message||error);button.disabled=false;button.textContent="Supprimer définitivement"}
 }
 async function cloudSerialize(song){
  const data={...song};
