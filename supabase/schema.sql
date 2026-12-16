@@ -114,7 +114,7 @@ begin
   else
     update public.songs as s
        set data = p_data,
-           updated_at = clock_timestamp()
+           updated_at = greatest(clock_timestamp(), s.updated_at + interval '1 microsecond')
      where s.id = p_id
        and s.user_id = auth.uid()
        and s.updated_at = p_expected_updated_at
