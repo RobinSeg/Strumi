@@ -57,7 +57,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 <section id="left" class="card">
  <div class="head"><h1>🎸 Strumi</h1><button class="pri" onclick="openForm()">+ Ajouter</button></div>
  <div class="row"><button id="accountBtn" onclick="openAuth()">Se connecter</button></div><div id="accountStatus" aria-live="polite">Mode local</div>
- <input id="q" placeholder="Rechercher (titre, artiste, genre, tag)…" oninput="q=this.value;renderList()">
+ <input id="q" type="search" name="song-search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Rechercher (titre, artiste, genre, tag)…" oninput="q=this.value;renderList()">
  <div class="row sp" style="margin-top:8px">
   <select id="fg" onchange="fg=this.value;renderList()"></select>
   <select id="ft" onchange="ft=this.value;renderList()"></select>
@@ -73,8 +73,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 <dialog id="authDlg">
  <h2>Compte Strumi</h2>
  <p class="mut" id="authMessage">Connecte-toi pour retrouver ton compte.</p>
- <label>Adresse e-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="toi@exemple.fr">
- <label>Mot de passe</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Au moins 8 caractères">
+ <label>Adresse e-mail</label><input id="authEmail" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.fr">
+ <label>Mot de passe</label><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Au moins 8 caractères">
  <div class="row sp"><button onclick="authSignIn()">Se connecter</button><button class="pri" onclick="authSignUp()">Créer un compte</button></div>
  <div class="row sp"><button onclick="authGoogle()">Continuer avec Google</button><button onclick="authReset()">Mot de passe oublié</button></div>
  <button id="authUpdateBtn" class="pri sp" onclick="authUpdatePassword()" hidden>Enregistrer le nouveau mot de passe</button>
