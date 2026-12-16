@@ -20,6 +20,8 @@ begin
 end;
 $$;
 -- Clients must use the guarded RPC instead of direct INSERT/UPDATE calls.
+drop policy if exists "Users can insert their own songs" on public.songs;
+drop policy if exists "Users can update their own songs" on public.songs;
 revoke insert, update on table public.songs from public, anon, authenticated;
 revoke all on function public.save_song_if_unchanged(text, jsonb, timestamptz) from public, anon;
 grant execute on function public.save_song_if_unchanged(text, jsonb, timestamptz) to authenticated;
