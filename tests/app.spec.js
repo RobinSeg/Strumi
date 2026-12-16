@@ -255,7 +255,7 @@ test("a concurrent cloud edit is detected without overwriting the remote version
   await expect(page.locator("#right")).toContainText("Conflit de synchronisation");
   await expect(page.getByRole("button", { name: "Garder ma version" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Utiliser la version cloud" })).toBeVisible();
-  await expect(page.locator(".song").filter({ hasText: "Local Conflict Copy" })).toBeVisible();
+  await expect(page.locator(".song").filter({ hasText: "Local Conflict Copy" })).toContainText("Conflit à résoudre");
   await page.getByRole("button", { name: "Garder ma version" }).click();
   await expect(page.locator("#right")).toContainText("Version locale choisie");
   const calls = await page.evaluate(() => window.__STRUMI_RPC_CALLS__);
