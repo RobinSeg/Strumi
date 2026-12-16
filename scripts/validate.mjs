@@ -55,6 +55,9 @@ for (const [name, ok] of [
   ["service worker precaches app shell", worker.includes('"./app/"')],
   ["private media bucket", schema.includes("values ('song-media', 'song-media', false)")],
   ["row-level security enabled", schema.includes("enable row level security")],
+  ["account merge Edge Function verifies both sessions", read("supabase/functions/merge-account-data/index.ts").includes("admin.auth.getUser(sourceToken)") && read("supabase/functions/merge-account-data/index.ts").includes("admin.auth.getUser(targetToken)")],
+  ["account merge preserves source data", read("supabase/functions/merge-account-data/index.ts").includes("Les lignes et les fichiers du compte source sont conservés")],
+  ["private merge journal", schema.includes("create table if not exists public.account_merge_items") && schema.includes("revoke all on table public.account_merge_items from anon, authenticated")],
   ["public-only Supabase key configuration", config.includes("STRUMI_SUPABASE_ANON_KEY") && !/service_role\\s*=\\s*["'][^"']+["']/i.test(config)]
 ]) {
   if (ok) pass(name); else fail(name, "expected implementation marker is missing");
