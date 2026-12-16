@@ -515,6 +515,7 @@ async function pushCloudSong(song){
    const {error:cleanupError}=await supabaseClient.storage.from("song-media").remove(serialized.uploadedPaths);
    if(cleanupError)console.warn("Strumi: nettoyage des fichiers média en conflit à reprendre.",cleanupError);
   }
+  delete song.syncConflictRemote;
   const {data:remote,error:remoteError}=await supabaseClient.from("songs").select("data,updated_at").eq("id",song.id).maybeSingle();
   song.syncConflict=true;song.syncPending=true;
   if(!remoteError&&remote?.data&&remote?.updated_at)song.syncConflictRemote={data:remote.data,updated_at:remote.updated_at};
@@ -670,7 +671,7 @@ function renderList(){
  const k=q.trim().toLowerCase();
  let l=songs.filter(s=>(!fg||s.genre===fg)&&(!ft||tagsOf(s).includes(ft))&&(!k||[s.title,s.artist,s.genre,...tagsOf(s)].join(" ").toLowerCase().includes(k)));
  l.sort((a,b)=>sortBy==="added"?b.added-a.added:(a[sortBy]||"").localeCompare(b[sortBy]||"","fr",{sensitivity:"base"}));
- $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b><span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
+ $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.syncConflict?'<span class="chip">Conflit à résoudre</span>':""}<span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
  $("#list").querySelectorAll(".song[data-song-id]").forEach(node=>node.addEventListener("click",()=>pick(node.dataset.songId)));
  $("#count").textContent=songs.length?`${l.length} / ${songs.length} morceau${songs.length>1?"x":""}`:"";
 }
