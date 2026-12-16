@@ -1,0 +1,4 @@
+project_id = "ellqofxmvkndxodulrmm"
+
+[functions.merge-account-data]
+verify_jwt = true
