@@ -404,17 +404,42 @@ function closeDeleteAccountDialog(){$("#deleteAccountDlg").close()}
 $("#deleteAccountPhrase").addEventListener("input",()=>{$("#confirmDeleteAccountBtn").disabled=$("#deleteAccountPhrase").value!=="Supprimer mon compte"});
 async function deleteLocalAccountDatabase(userId){
  if(db){db.close();db=null}
- await new Promise(resolve=>{const request=indexedDB.deleteDatabase("repertoire-guitare-"+userId);request.onsuccess=()=>resolve();request.onerror=()=>resolve();request.onblocked=()=>resolve()});
+ await new Promise((resolve,reject)=>{
+  const request=indexedDB.deleteDatabase("repertoire-guitare-"+userId);
+  request.onsuccess=()=>resolve();
+  request.onerror=()=>reject(request.error||new Error("La base locale n'a pas pu être supprimée."));
+  request.onblocked=()=>reject(new Error("La base locale est encore utilisée par un autre onglet. Ferme les autres onglets Strumi puis recharge l'application pour terminer le nettoyage."));
+ });
+}
+async function cleanupPendingLocalAccountDatabase(){
+ const userId=localStorage.getItem("strumi-pending-local-delete");
+ if(!userId)return;
+ try{await deleteLocalAccountDatabase(userId);localStorage.removeItem("strumi-pending-local-delete")}
+ catch(error){warn="Nettoyage local à terminer : "+(error.message||"ferme les autres onglets Strumi puis recharge l'application.")}
 }
 async function confirmDeleteAccount(){
  if(!authUser||!supabaseClient||$("#deleteAccountPhrase").value!=="Supprimer mon compte")return;
  const button=$("#confirmDeleteAccountBtn");button.disabled=true;button.textContent="Suppression en cours…";$("#deleteAccountStatus").textContent="Suppression du compte et de ses données…";
+ const userId=authUser.id;
  try{
-  const userId=authUser.id;
   const {data,error}=await supabaseClient.functions.invoke("delete-account-data",{body:{confirmation:"Supprimer mon compte"}});
   if(error)throw new Error(error.message||"La suppression a échoué.");
-  if(data?.error)throw new Error(data.error);
-  await deleteLocalAccountDatabase(userId);
+  if(data?.error||data?.ok===false)throw new Error(data.error||"La suppression serveur n'a pas été confirmée.");
+  // Keep a retry marker so another tab holding the IndexedDB connection cannot
+  // make the already-deleted account's local copy silently remain forever.
+  localStorage.setItem("strumi-pending-local-delete",userId);
+  try{
+   await deleteLocalAccountDatabase(userId);
+   localStorage.removeItem("strumi-pending-local-delete");
+  }catch(localError){
+   await supabaseClient.auth.signOut({scope:"local"});
+   songs=[];selId=null;localStorage.removeItem("strumi-last-user-id");
+   authUser=null;offlineUserId=null;mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+   $("#deleteAccountDlg").close();$("#accountSettingsPage").hidden=true;$(".app").hidden=false;
+   updateAuthUI(null);await init();if(!authDlg.open)authDlg.showModal();
+   authFeedback("Compte supprimé côté serveur. Le nettoyage local reste en attente : "+(localError.message||"ferme les autres onglets Strumi puis recharge l'application."));
+   return;
+  }
   songs=[];selId=null;localStorage.removeItem("strumi-last-user-id");
   await supabaseClient.auth.signOut({scope:"local"});
   authUser=null;offlineUserId=null;mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
@@ -423,26 +448,27 @@ async function confirmDeleteAccount(){
  }catch(error){$("#deleteAccountStatus").textContent="Suppression impossible : "+(error.message||error);button.disabled=false;button.textContent="Supprimer définitivement"}
 }
 async function cloudSerialize(song){
- const data={...song};
+ const data={...song},uploadedPaths=[],obsoletePaths=[...(song.deletedStoragePaths||[])];
  if(data.tabImg instanceof Blob){
-  const path=authUser.id+"/"+song.id+"/tab-image";
-  const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:true,contentType:data.tabImg.type||"image/*"});
-  if(error)throw error;data.tabImgPath=path;song.tabImgPath=path;
+  const path=authUser.id+"/"+song.id+"/tab-image-"+uid();
+  const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:false,contentType:data.tabImg.type||"image/*"});
+  if(error)throw error;uploadedPaths.push(path);data.tabImgPath=path;
+  if(song.tabImgPath&&song.tabImgPath!==path)obsoletePaths.push(song.tabImgPath);
  }
- else delete data.tabImgPath;
- delete data.tabImg;delete data.deletedStoragePaths;
+ else if(!data.tabImgPath)delete data.tabImgPath;
+ delete data.tabImg;delete data.deletedStoragePaths;delete data.syncConflict;
  data.media=(data.media||[]).map(m=>({...m}));
- for(let i=0;i<data.media.length;i++){
-  const m=data.media[i],localMedia=song.media?.[i];
+ for(const m of data.media){
   if(m.blob instanceof Blob){
-   const path=localMedia?.storagePath||m.storagePath||authUser.id+"/"+song.id+"/media-"+(localMedia?.storageId||uid());
-   const {error}=await supabaseClient.storage.from("song-media").upload(path,m.blob,{upsert:true,contentType:m.blob.type||"application/octet-stream"});
+   const oldPath=m.storagePath;
+   const path=authUser.id+"/"+song.id+"/media-"+uid();
+   const {error}=await supabaseClient.storage.from("song-media").upload(path,m.blob,{upsert:false,contentType:m.blob.type||"application/octet-stream"});
    if(error)throw error;
-   m.storagePath=path;delete m.blob;
-   if(localMedia){localMedia.storagePath=path;localMedia.storageId=path.split("/").pop().replace(/^media-/,"");}
+   uploadedPaths.push(path);m.storagePath=path;delete m.blob;
+   if(oldPath&&oldPath!==path)obsoletePaths.push(oldPath);
   }
  }
- return data;
+ return {data,uploadedPaths,obsoletePaths:[...new Set(obsoletePaths)]};
 }
 async function cloudRestore(data){
  const song={...data};
@@ -458,23 +484,47 @@ async function cloudRestore(data){
  return song;
 }
 async function pushCloudSong(song){
- if(!authUser||!supabaseClient)return;
- const data=await cloudSerialize(song);
- const stamp=new Date().toISOString();
- const {data:saved,error}=await supabaseClient.from("songs").upsert({id:song.id,user_id:authUser.id,data,updated_at:stamp},{onConflict:"id"}).select("updated_at").single();
- if(error)throw error;
+ if(!authUser||!supabaseClient)return {saved:false};
+ const serialized=await cloudSerialize(song),data=serialized.data;
+ let result;
+ try{
+  const {data:rpcData,error}=await supabaseClient.rpc("save_song_if_unchanged",{
+   p_id:song.id,p_data:data,p_expected_updated_at:song.cloudUpdatedAt||null
+  });
+  if(error)throw error;
+  result=Array.isArray(rpcData)?rpcData[0]:rpcData;
+ }catch(error){
+  if(serialized.uploadedPaths.length)await supabaseClient.storage.from("song-media").remove(serialized.uploadedPaths).catch(()=>{});
+  throw error;
+ }
+ if(!result?.saved){
+  if(serialized.uploadedPaths.length){
+   const {error:cleanupError}=await supabaseClient.storage.from("song-media").remove(serialized.uploadedPaths);
+   if(cleanupError)console.warn("Strumi: nettoyage des fichiers média en conflit à reprendre.",cleanupError);
+  }
+  song.syncConflict=true;song.syncPending=true;
+  await tx("readwrite",st=>st.put(song));
+  return {saved:false,conflict:true};
+ }
+ song.cloudUpdatedAt=result.updated_at;
+ song.updatedAt=Date.parse(result.updated_at)||Date.now();
+ song.syncPending=false;song.syncConflict=false;
+ if(data.tabImgPath)song.tabImgPath=data.tabImgPath;
+ song.media=(song.media||[]).map((m,i)=>({...m,...(data.media?.[i]?.storagePath?{storagePath:data.media[i].storagePath}: {})}));
+ song.deletedStoragePaths=[];
+ await tx("readwrite",st=>st.put(song));
  const activePaths=[data.tabImgPath,...(data.media||[]).map(m=>m.storagePath)].filter(Boolean);
- const obsolete=(song.deletedStoragePaths||[]).filter(path=>!activePaths.includes(path));
+ const obsolete=serialized.obsoletePaths.filter(path=>!activePaths.includes(path));
  if(obsolete.length){
   const {error:removeError}=await supabaseClient.storage.from("song-media").remove(obsolete);
-  if(removeError)throw removeError;
+  if(removeError){warn="Morceau synchronisé, mais certains anciens fichiers média restent à nettoyer : "+removeError.message;renderDetail()}
  }
- song.deletedStoragePaths=[];
- song.syncPending=false;song.updatedAt=Date.parse(saved?.updated_at||stamp);
- await tx("readwrite",st=>st.put(song));
+ return {saved:true};
 }
 function queueCloudSong(song){
- syncQueue=syncQueue.then(()=>pushCloudSong(song)).catch(e=>{warn="Synchronisation en attente : "+(e.message||"connexion indisponible");renderDetail()});
+ syncQueue=syncQueue.then(()=>pushCloudSong(song)).then(result=>{
+  if(result?.conflict){warn="Conflit de synchronisation : une version plus récente existe sur un autre appareil. Ta version locale est conservée et n'a pas écrasé la version distante.";renderList();renderDetail()}
+ }).catch(e=>{warn="Synchronisation en attente : "+(e.message||"connexion indisponible");renderDetail()});
 }
 window.addEventListener("online",()=>{if(authUser&&supabaseClient)syncAccountLibrary()});
 async function removeCloudSong(row){
@@ -486,7 +536,7 @@ async function removeCloudSong(row){
  if(error)throw error;
 }
 async function syncAccountLibrary(){
- if(!authUser||!supabaseClient)return;
+ if(!authUser||!supabaseClient||syncing)return;
  syncing=true;
  try{
   const pendingDeletes=await txStore("deleted","readonly",st=>st.getAll())||[];
@@ -496,20 +546,38 @@ async function syncAccountLibrary(){
    if(row)await removeCloudSong(row);
    await txStore("deleted","readwrite",st=>st.delete(item.id));
   }
-  const {data:rows,error}=await supabaseClient.from("songs").select("id,data,updated_at");
-  if(error)throw error;
+  const rows=[];
+  for(let offset=0;;offset+=1000){
+   const {data:page,error}=await supabaseClient.from("songs").select("id,data,updated_at").order("id").range(offset,offset+999);
+   if(error)throw error;
+   rows.push(...(page||[]));
+   if(!page||page.length<1000)break;
+  }
   const local=songs.slice(),byId=new Map(local.map(s=>[s.id,s]));
-  for(const row of rows||[]){
+  for(const row of rows){
    const localSong=byId.get(row.id),cloudTime=Date.parse(row.updated_at||0);
-   if(localSong&&(localSong.syncPending||Number(localSong.updatedAt||0)>cloudTime)){await pushCloudSong(localSong);continue}
-   if(localSong&&Number(localSong.updatedAt||0)>=cloudTime)continue;
-   const restored=await cloudRestore(row.data);restored.updatedAt=cloudTime||Date.now();
+   if(localSong&&localSong.syncPending){
+    const pushed=await pushCloudSong(localSong);
+    if(pushed?.conflict)warn="Conflit de synchronisation : une version plus récente existe sur un autre appareil. Ta version locale est conservée ; aucune version n'a été écrasée.";
+    continue;
+   }
+   if(localSong&&localSong.cloudUpdatedAt===row.updated_at)continue;
+   const restored=await cloudRestore(row.data);restored.updatedAt=cloudTime||Date.now();restored.cloudUpdatedAt=row.updated_at;restored.syncPending=false;restored.syncConflict=false;
    await tx("readwrite",st=>st.put(restored));byId.set(row.id,restored);
   }
-  for(const s of local)if(!(rows||[]).some(r=>r.id===s.id))await pushCloudSong(s);
-  songs=[...byId.values()];warn="";renderList();renderDetail();
- }catch(e){warn="Mode hors ligne : synchronisation à reprendre. "+(e.message||"");renderList();renderDetail()}
- finally{syncing=false}
+  for(const s of local)if(!rows.some(r=>r.id===s.id)&&s.syncPending){
+   const pushed=await pushCloudSong(s);
+   if(pushed?.conflict)warn="Conflit de synchronisation : un morceau portant le même identifiant existe déjà dans le cloud. Ta copie locale est conservée.";
+  }
+  songs=[...byId.values()];
+  if(!warn.startsWith("Conflit de synchronisation"))warn="";
+  renderList();renderDetail();
+ }catch(e){warn="Synchronisation à reprendre : "+(e.message||"");renderList();renderDetail()}
+ finally{
+  syncing=false;
+  // Edits made while the initial cloud snapshot was loading are flushed afterward.
+  for(const pending of songs.filter(s=>s.syncPending&&!s.syncConflict))queueCloudSong(pending);
+ }
 }
 async function migrateGuestLibrary(){
  if(!authUser||!supabaseClient)return;
@@ -531,7 +599,7 @@ async function migrateGuestLibrary(){
  }catch(e){authFeedback("Import impossible : "+(e.message||"erreur"))}
 }
 
-function openDB(name="repertoire-guitare"){return new Promise((res,rej)=>{const r=indexedDB.open(name,2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("songs"))d.createObjectStore("songs",{keyPath:"id"});if(!d.objectStoreNames.contains("deleted"))d.createObjectStore("deleted",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function openDB(name="repertoire-guitare"){return new Promise((res,rej)=>{const r=indexedDB.open(name,2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("songs"))d.createObjectStore("songs",{keyPath:"id"});if(!d.objectStoreNames.contains("deleted"))d.createObjectStore("deleted",{keyPath:"id"})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error)})}
 function txStore(name,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(name,mode),o=fn(t.objectStore(name));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
 function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction("songs",mode);const o=fn(t.objectStore("songs"));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
 async function persist(s){
@@ -692,7 +760,7 @@ async function doImport(){
   $("#bkm").textContent=`${count} morceau(x) importé(s), médias inclus.`;renderList();
  }catch(e){$("#bkm").textContent="Import impossible : "+(e.message||"JSON invalide")}
 }
-(async()=>{await setupAuth();await init();document.body.classList.remove("auth-pending");if(!authUser){document.body.classList.add("auth-required");if(!authDlg.open)authDlg.showModal()}else{document.body.classList.remove("auth-required")}})();
+(async()=>{await setupAuth();await cleanupPendingLocalAccountDatabase();await init();document.body.classList.remove("auth-pending");if(!authUser){document.body.classList.add("auth-required");if(!authDlg.open)authDlg.showModal()}else{document.body.classList.remove("auth-required")}})();
 authDlg.addEventListener("cancel",event=>{if(!authUser)event.preventDefault()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
 </script>
