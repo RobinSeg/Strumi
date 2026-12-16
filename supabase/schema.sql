@@ -102,7 +102,9 @@ begin
   if auth.uid() is null then
     raise exception 'Authentification requise.';
   end if;
-  if p_id is null or length(p_id) = 0 or p_data is null then
+  if p_id is null or length(p_id) = 0 or p_data is null
+     or jsonb_typeof(p_data) <> 'object'
+     or p_data->>'id' is distinct from p_id then
     raise exception 'Identifiant ou données du morceau invalides.';
   end if;
 
