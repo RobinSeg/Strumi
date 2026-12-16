@@ -277,6 +277,8 @@ test("imported external links cannot execute script URLs", async ({ page }) => {
     media: [{ kind: "Lien", name: "Unsafe", url: "javascript:alert(document.domain)" }]
   }]));
   await page.getByRole("button", { name: "Importer" }).click();
+  await expect(page.locator("#bkm")).toContainText("importé");
+  await page.locator("#bk").evaluate(dialog => dialog.close());
   await page.locator(".song").filter({ hasText: "Unsafe Link Song" }).click();
   await expect(page.locator("#right")).toContainText("seuls les liens HTTP(S) sont autorisés");
   await expect(page.locator('#right a[href^="javascript:"]')).toHaveCount(0);
