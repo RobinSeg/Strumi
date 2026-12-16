@@ -112,13 +112,13 @@ begin
     on conflict (id) do nothing
     returning public.songs.updated_at into v_updated_at;
   else
-    update public.songs
+    update public.songs as s
        set data = p_data,
            updated_at = clock_timestamp()
-     where id = p_id
-       and user_id = auth.uid()
-       and updated_at = p_expected_updated_at
-    returning public.songs.updated_at into v_updated_at;
+     where s.id = p_id
+       and s.user_id = auth.uid()
+       and s.updated_at = p_expected_updated_at
+    returning s.updated_at into v_updated_at;
   end if;
 
   if v_updated_at is null then
