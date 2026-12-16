@@ -42,8 +42,14 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return fail("Méthode non autorisée.", 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) return fail("Configuration serveur incomplète.", 500);
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  let secretKey: string | undefined;
+  try {
+    secretKey = secretKeysRaw ? JSON.parse(secretKeysRaw).default : undefined;
+  } catch {
+    return fail("Configuration des clés serveur invalide.", 500);
+  }
+  if (!url || !secretKey) return fail("Configuration serveur incomplète : clé secrète Supabase introuvable.", 500);
 
   const authHeader = req.headers.get("Authorization") || "";
   const targetToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
@@ -58,12 +64,12 @@ Deno.serve(async (req: Request) => {
   }
   if (action !== "preview" && action !== "copy") return fail("Action inconnue.");
 
-  const admin = createClient(url, serviceKey, {
+  const admin = createClient(url, secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  // Verify both sessions independently with Supabase Auth. The request's
-  // Authorization header is also checked by the Edge Function gateway.
+  // Verify both sessions independently with Supabase Auth. Gateway JWT verification
+  // is disabled because this function uses the new publishable/secret API keys.
   const [{ data: targetResult, error: targetError }, { data: sourceResult, error: sourceError }] =
     await Promise.all([
       admin.auth.getUser(targetToken),
