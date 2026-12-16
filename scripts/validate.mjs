@@ -46,6 +46,7 @@ const app = read("app/index.html");
 const worker = read("sw.js");
 const schema = read("supabase/schema.sql");
 const config = read("supabase-config.js");
+const mergeFunction = read("supabase/functions/merge-account-data/index.ts");
 for (const [name, ok] of [
   ["mobile viewport", app.includes("viewport-fit=cover")],
   ["password recovery handler", app.includes('event==="PASSWORD_RECOVERY"') && app.includes("authUpdatePassword")],
@@ -58,6 +59,10 @@ for (const [name, ok] of [
   ["account merge Edge Function verifies both sessions", read("supabase/functions/merge-account-data/index.ts").includes("admin.auth.getUser(sourceToken)") && read("supabase/functions/merge-account-data/index.ts").includes("admin.auth.getUser(targetToken)")],
   ["account merge preserves source data", read("supabase/functions/merge-account-data/index.ts").includes("Les lignes et les fichiers du compte source sont conservés")],
   ["private merge journal", schema.includes("create table if not exists public.account_merge_items") && schema.includes("revoke all on table public.account_merge_items from anon, authenticated")],
+  ["merge preview and explicit confirmation UI", app.includes("previewAccountMerge()") && app.includes("confirmAccountMerge()")],
+  ["merge requires verified source and target sessions", mergeFunction.includes("admin.auth.getUser(sourceToken)") && mergeFunction.includes("admin.auth.getUser(targetToken)")],
+  ["merge requires matching confirmed emails", mergeFunction.includes("targetEmail !== sourceEmail") && mergeFunction.includes("source.email_confirmed_at")],
+  ["merge preserves source account data", mergeFunction.includes("Les lignes et les fichiers du compte source sont conservés")],
   ["public-only Supabase key configuration", config.includes("STRUMI_SUPABASE_ANON_KEY") && !/service_role\\s*=\\s*["'][^"']+["']/i.test(config)]
 ]) {
   if (ok) pass(name); else fail(name, "expected implementation marker is missing");
