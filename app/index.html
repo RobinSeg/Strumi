@@ -707,7 +707,7 @@ function conflictFields(version){
 function renderConflictVersion(label,device,version,updatedAt,otherVersion,choice){
  const fields=conflictFields(version),other=new Map(conflictFields(otherVersion).map(([name,value])=>[name,value]));
  const date=updatedAt?new Date(updatedAt).toLocaleString("fr-FR"):"Date inconnue";
- return '<section class="conflict-version"><h3>'+label+'</h3><div class="conflict-device">'+device+' · '+esc(date)+'</div>'+fields.map(([name,value])=>'<div class="conflict-field '+(other.get(name)!==value?'different':'')+'"><strong>'+name+(other.get(name)!==value?' · différent':'')+'</strong><div class="conflict-field-value">'+esc(value)+'</div></div>').join('')+'<button class="'+(choice==="local"?'pri':'')+'" onclick="resolveSongConflict(\''+choice+'\')">'+(choice==="local"?'Garder cette version':'Utiliser cette version')+'</button></section>';
+ return '<section class="conflict-version"><h3>'+label+'</h3><div class="conflict-device">'+device+' · '+esc(date)+'</div>'+fields.map(([name,value])=>'<div class="conflict-field '+(other.get(name)!==value?'different':'')+'"><strong>'+name+(other.get(name)!==value?' · différent':'')+'</strong><div class="conflict-field-value">'+esc(value)+'</div></div>').join('')+'<button class="'+(choice==="local"?'pri':'')+'" onclick="resolveSongConflict(\''+choice+'\')">'+(choice==="local"?'Garder ma version':'Utiliser la version cloud')+'</button></section>';
 }
 function renderDetail(){
  const s=cur(),el=$("#right");
