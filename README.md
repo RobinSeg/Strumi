@@ -1,41 +1,55 @@
-Still thinking...
----------
-
- Permet de lister toutes les musiques que l'ont a apprises à la guitare et de pouvoir directement les trier par Nom/Artiste/Genre/TagPersonnalisé.
- L'application nous permettra alors de cliquer sur la musique que l'on a ajouté dans notre liste (base de données). 
- Elle affichera alors directement toutes les caractéristiques générale liées à cette musique et donnera la possibilité de stocker la tablature (images importées ou écrites in-app), et affichera directement la recherche vers la musique sur youtube.
- On pourra d'ailleurs aussi importer les fichiers mp3/mp4 de nos interprétations de la musique selectionnées.
- Le gros + de cette application est qu'elle pourra servir de forum entre guitaristes experts et débutants, pour pouvoir partager nos créations, tablatures, reprises, et plus encore !
- 
----------
-
 # Strumi 🎸
 
-Le carnet de tous tes morceaux à la guitare : répertoire (titre, artiste, genre, tags), tablatures (écrites, image ou lien), audio/vidéo, suggestions à la saisie. Application web installable (PWA), sans serveur : tes données restent dans ton navigateur.
+Strumi est un carnet de répertoire pour guitaristes : morceaux, artistes, genres, tags, tablatures, enregistrements et suggestions iTunes.
 
-## Contenu
+## Fonctionnalités
 
-- `index.html` : page d'accueil avec le bouton « Installer »
-- `app/index.html` : l'application
-- `manifest.webmanifest`, `sw.js`, `icons/` : installation et mode hors-ligne
+- Ajouter, modifier, supprimer et rechercher des morceaux.
+- Filtrer par genre et tags, trier par titre, artiste ou date.
+- Conserver une tablature écrite, une image ou un lien.
+- Ajouter des fichiers audio/vidéo ou des liens YouTube.
+- Sauvegarder et restaurer les morceaux, y compris les médias importés.
+- Installer Strumi comme application web (PWA) sur ordinateur, Android et iPhone/iPad.
+- Utiliser une bibliothèque locale hors connexion.
+- En option, connecter un compte Supabase pour synchroniser la bibliothèque entre appareils et stocker les médias dans un espace privé.
 
-## Mettre en ligne (GitHub Pages, gratuit)
+## Structure
 
-1. Sur github.com, crée un dépôt **public** nommé `strumi` (sans README).
-2. Envoie les fichiers, au choix :
-   - **Interface web** : « uploading an existing file », glisse tout le contenu du dossier (pas le dossier lui-même), puis « Commit changes ».
-   - **Terminal**, depuis ce dossier :
-     ```
-     git init && git add . && git commit -m "Strumi"
-     git branch -M main
-     git remote add origin https://github.com/TON_PSEUDO/strumi.git
-     git push -u origin main
-     ```
-3. Dans le dépôt : Settings → Pages → Source : « Deploy from a branch », branche `main`, dossier `/ (root)`.
-4. Après une minute, le site est sur `https://TON_PSEUDO.github.io/strumi/`.
+- `index.html` : page de présentation.
+- `app/index.html` : application.
+- `manifest.webmanifest`, `sw.js`, `icons/` : installation PWA et cache hors ligne.
+- `supabase-config.js`, `supabase/` : configuration publique et schéma de synchronisation.
+- `SUPABASE_SETUP.md` : configuration du projet Supabase.
+- `ROADMAP.md` : état d'avancement et étapes restantes.
 
-## Notes
+## Développement
 
-- Suggestions : API publique iTunes Search (sans clé). Les genres sont traduits par la table `GENRES` dans `app/index.html`.
-- Pour publier une mise à jour, modifie les fichiers et change `strumi-v1` dans `sw.js` (ex. `strumi-v2`).
-- Prochaine étape prévue : comptes (email / Google) et synchronisation entre appareils.
+Aucune compilation n'est nécessaire : Strumi est une application web HTML/CSS/JavaScript.
+
+Pour lancer un serveur local à la racine du dépôt :
+
+```bash
+python -m http.server 8000
+```
+
+Puis ouvre `http://localhost:8000/`. Les fonctions PWA nécessitent un contexte sécurisé (HTTPS ou localhost).
+
+Pour lancer les vérifications statiques :
+
+```bash
+node scripts/validate.mjs
+```
+
+## Configuration Supabase (facultative)
+
+1. Crée un projet Supabase.
+2. Active les fournisseurs d'authentification souhaités.
+3. Pour une nouvelle base, exécute `supabase/schema.sql`. Pour un projet existant, applique la migration `supabase/migrations/20261216000100_atomic_song_sync.sql` dans le SQL Editor.
+4. Remplace les valeurs fictives dans `supabase-config.js` par l'URL du projet et la clé publishable/anon.
+5. N'ajoute jamais de clé `service_role` au dépôt ou au navigateur.
+
+Les essais manuels de connexion, comptes multiples, appareils et médias ont déjà été validés. La bêta reste conditionnée à la migration SQL, aux essais de conflits réels, à la reprise réseau, à la vérification des permissions RLS/Storage et à un test de suppression avec un compte jetable. Consulte `SUPABASE_SETUP.md` et `ROADMAP.md` pour la checklist à jour.
+
+## Publication
+
+L'hébergement public sera choisi après validation fonctionnelle et sécurité. Le déploiement n'est pas encore considéré comme prêt.
