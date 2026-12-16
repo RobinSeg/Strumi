@@ -177,9 +177,10 @@ test("mobile layout switches between repertoire and song details", async ({ page
   await expect(page.locator("#left")).toBeVisible();
   await page.locator(".song").filter({ hasText: "Mobile Song" }).click();
   await expect(page.locator("body")).toHaveClass(/det/);
-  const leftBounds = await page.locator("#left").boundingBox();
-  expect(leftBounds).not.toBeNull();
-  expect(leftBounds.x + leftBounds.width).toBeLessThanOrEqual(1);
+  await expect.poll(async () => {
+    const bounds = await page.locator("#left").boundingBox();
+    return bounds ? bounds.x + bounds.width : Number.POSITIVE_INFINITY;
+  }).toBeLessThanOrEqual(1);
   await expect(page.locator("#right")).toBeVisible();
 });
 
