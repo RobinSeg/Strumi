@@ -22,6 +22,10 @@ create policy "Users can delete their own songs"
   on public.songs for delete
   using (auth.uid() = user_id);
 
+-- Clients write through the guarded RPC, not direct table operations.
+drop policy if exists "Users can insert their own songs" on public.songs;
+drop policy if exists "Users can update their own songs" on public.songs;
+
 create index if not exists songs_user_id_idx on public.songs(user_id);
 
 
