@@ -687,7 +687,48 @@ function renderList(){
  const k=q.trim().toLowerCase();
  let l=songs.filter(s=>(!fg||s.genre===fg)&&(!ft||tagsOf(s).includes(ft))&&(!k||[s.title,s.artist,s.genre,...tagsOf(s)].join(" ").toLowerCase().includes(k)));
  l.sort((a,b)=>sortBy==="added"?b.added-a.added:(a[sortBy]||"").localeCompare(b[sortBy]||"","fr",{sensitivity:"base"}));
- $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.syncConflict?`<div class="card"><strong>Conflit de synchronisation</strong><p>Deux versions différentes de ce morceau ont été enregistrées. Compare-les avant de choisir laquelle conserver. Les champs qui diffèrent sont mis en évidence.</p>${s.syncConflictRemote?`<div class="conflict-versions">${renderConflictVersion("Version locale","Cet appareil",s,s.updatedAt,s.syncConflictRemote.data,"local")}${renderConflictVersion("Version cloud","Autre appareil",s.syncConflictRemote.data,s.syncConflictRemote.updated_at,s,"cloud")}</div>`:'<p class="mut">La version distante ne peut pas être récupérée automatiquement. Exporte ta bibliothèque avant toute autre manipulation.</p>'}</div>`:""}
+ $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.syncConflict?'<span class="chip">Conflit à résoudre</span>':""}<span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
+ $("#list").querySelectorAll(".song[data-song-id]").forEach(node=>node.addEventListener("click",()=>pick(node.dataset.songId)));
+ $("#count").textContent=songs.length?`${l.length} / ${songs.length} morceau${songs.length>1?"x":""}`:"";
+}
+function pick(id){selId=id;document.body.classList.add("det");$(".app").classList.add("has-selection");renderList();renderDetail()}
+function editCurrentSong(){if(selId)openForm(selId)}
+function back(){document.body.classList.remove("det");$(".app").classList.remove("has-selection");selId=null;renderList();renderDetail()}
+const cur=()=>songs.find(s=>s.id===selId);
+
+function conflictFields(version){
+ const media=(version.media||[]).map(item=>[item.kind,item.name].filter(Boolean).join(" · ")).filter(Boolean);
+ let tablature="Aucune tablature";
+ if((version.tabMode||"text")==="text")tablature=version.tabText||"Texte de tablature vide";
+ else if(version.tabMode==="url")tablature=version.tabUrl||"Aucun lien renseigné";
+ else if(version.tabMode==="img")tablature=(version.tabImg||version.tabImgPath)?"Image de tablature présente":"Aucune image importée";
+ return [["Titre",version.title||"—"],["Artiste",version.artist||"—"],["Genre",version.genre||"—"],["Tags",(version.tags||[]).join(", ")||"Aucun"],["Tablature",tablature],["Audio / vidéo",media.length?media.join("\n"):"Aucun média"]];
+}
+function renderConflictVersion(label,device,version,updatedAt,otherVersion,choice){
+ const fields=conflictFields(version),other=new Map(conflictFields(otherVersion).map(([name,value])=>[name,value]));
+ const date=updatedAt?new Date(updatedAt).toLocaleString("fr-FR"):"Date inconnue";
+ return '<section class="conflict-version"><h3>'+label+'</h3><div class="conflict-device">'+device+' · '+esc(date)+'</div>'+fields.map(([name,value])=>'<div class="conflict-field '+(other.get(name)!==value?'different':'')+'"><strong>'+name+(other.get(name)!==value?' · différent':'')+'</strong><div class="conflict-field-value">'+esc(value)+'</div></div>').join('')+'<button class="'+(choice==="local"?'pri':'')+'" onclick="resolveSongConflict(\''+choice+'\')">'+(choice==="local"?'Garder cette version':'Utiliser cette version')+'</button></section>';
+}
+function renderDetail(){
+ const s=cur(),el=$("#right");
+ if(!s){el.innerHTML=`<div class="card mut">Sélectionne un morceau pour voir sa tablature et ses enregistrements.${warn?`<p>⚠️ ${esc(warn)}</p>`:""}</div>`;return}
+ const m=s.tabMode||"text";
+ let tab="";
+ if(m==="text")tab=`<textarea class="tab" id="tabtxt" spellcheck="false" placeholder="e|-----0-----\nB|---1---1---\nG|-0-------0-\nD|-----------\nA|-----------\nE|-----------" oninput="typeTab(this.value)">${esc(s.tabText||"")}</textarea><div class="mut">Enregistrement automatique.</div>`;
+ if(m==="img")tab=(s.tabImg?`<img class="tab" id="tabimg" alt="Tablature">`:`<p class="mut">Aucune image importée.</p>`)+`<div class="row sp"><input type="file" accept="image/*" onchange="setImg(this.files[0])">${s.tabImg?`<button onclick="rmImg()">Retirer l’image</button>`:""}</div>`;
+ if(m==="url"){const sq=encodeURIComponent(`${s.title} ${s.artist} tab`),tabLink=safeHttpUrl(s.tabUrl);
+  tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${tabLink?`<a href="${esc(tabLink)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:s.tabUrl?'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>':""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
+ const media=(s.media||[]).map((x,i)=>{
+  let p="";
+  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<video controls data-i="${i}"></video>`:`<audio controls data-i="${i}"></audio>`;
+  else{const safeUrl=safeHttpUrl(x.url),id=ytId(safeUrl);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:safeUrl?`<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl)} ↗</a>`:'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>'}
+  return `<div class="media"><div class="head"><span><span class="chip g">${esc(x.kind)}</span> ${esc(x.name)}</span><button onclick="rmMedia(${i})">Supprimer</button></div>${p}</div>`}).join("");
+ el.innerHTML=`<div class="card">
+ <div class="head"><button class="back" onclick="back()">← Liste</button><span style="flex:1"></span><button onclick="editCurrentSong()">Modifier</button> <button id="del" onclick="delSong()" style="margin-left:6px">Supprimer</button></div>
+ <h1>${esc(s.title)}</h1><div class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</div>
+ <div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
+ ${warn?`<p>⚠️ ${esc(warn)}</p>`:""}
+ ${s.syncConflict?`<div class="card"><strong>Conflit de synchronisation</strong><p>Deux versions différentes de ce morceau ont été enregistrées. Compare-les avant de choisir laquelle conserver. Les champs qui diffèrent sont mis en évidence.</p>${s.syncConflictRemote?`<div class="conflict-versions">${renderConflictVersion("Version locale","Cet appareil",s,s.updatedAt,s.syncConflictRemote.data,"local")}${renderConflictVersion("Version cloud","Autre appareil",s.syncConflictRemote.data,s.syncConflictRemote.updated_at,s,"cloud")}</div>`:'<p class="mut">La version distante ne peut pas être récupérée automatiquement. Exporte ta bibliothèque avant toute autre manipulation.</p>'}</div>`:""}
  <h2 class="sp">Tablature</h2>
  <div class="seg"><button class="${m==="text"?"on":""}" onclick="setMode('text')">Écrire</button><button class="${m==="img"?"on":""}" onclick="setMode('img')">Image</button><button class="${m==="url"?"on":""}" onclick="setMode('url')">Lien web</button></div>
  ${tab}
