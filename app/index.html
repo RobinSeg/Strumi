@@ -37,7 +37,21 @@ img.tab{max-width:100%;border-radius:8px;border:1px solid var(--bd);background:#
 .media{border-top:1px solid var(--bd);padding-top:10px;margin-top:10px}
 audio,video,iframe{width:100%;border-radius:8px;border:0}video,iframe{aspect-ratio:16/9;background:#000}
 dialog{background:var(--surf);color:var(--tx);border:1px solid var(--bd);border-radius:12px;width:min(440px,92vw)}
-dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+dialog::backdrop{background:rgba(10,8,28,.72);backdrop-filter:blur(5px)}
+#authDlg{padding:24px;width:min(460px,calc(100vw - 28px));max-height:min(90dvh,760px);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+#authDlg>h2{font-size:23px;letter-spacing:-.03em;margin:0 0 6px;text-align:center}
+#authDlg>#authMessage{text-align:center;margin:0 0 18px}
+.auth-fields{display:grid;gap:4px}
+.auth-fields label{margin:8px 0 2px}
+.auth-actions{display:grid;gap:9px;margin-top:14px}
+.auth-actions button{width:100%;min-height:44px}
+.auth-divider{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:17px 0}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:var(--bd);flex:1}
+.auth-create{border-top:1px solid var(--bd);margin-top:18px;padding-top:16px}
+.auth-create p{margin:0 0 9px;text-align:center;color:var(--mut);font-size:13px}
+.auth-create button{width:100%;min-height:44px}
+body.auth-pending .app{visibility:hidden}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 .sug{display:block;width:100%;text-align:left;margin-top:4px;padding:7px 10px}.sug b{font-weight:600}.sug:hover{border-color:var(--ac);background:var(--chip)}.back{display:none}.sp{margin-top:14px}
 @media(max-width:760px){
  .app{grid-template-columns:1fr;gap:10px;padding:10px}
@@ -52,7 +66,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 .auth-note{font-size:12px;color:var(--mut);margin:8px 0}
 </style>
 </head>
-<body>
+<body class="auth-pending">
 <div class="app">
 <section id="left" class="card">
  <div class="head"><h1>🎸 Strumi</h1><button class="pri" onclick="openForm()">+ Ajouter</button></div>
@@ -71,12 +85,22 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 </div>
 
 <dialog id="authDlg">
- <h2>Compte Strumi</h2>
- <p class="mut" id="authMessage">Connecte-toi pour retrouver ton compte.</p>
- <label>Adresse e-mail</label><input id="authEmail" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.fr">
- <label>Mot de passe</label><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Au moins 8 caractères">
- <div class="row sp"><button onclick="authSignIn()">Se connecter</button><button class="pri" onclick="authSignUp()">Créer un compte</button></div>
- <div class="row sp"><button onclick="authGoogle()">Continuer avec Google</button><button onclick="authReset()">Mot de passe oublié</button></div>
+ <h2>Bienvenue sur Strumi</h2>
+ <p class="mut" id="authMessage">Connecte-toi pour retrouver ton répertoire de guitare.</p>
+ <div class="auth-fields">
+  <label for="authEmail">Adresse e-mail</label><input id="authEmail" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.fr">
+  <label for="authPassword">Mot de passe</label><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Ton mot de passe">
+ </div>
+ <div class="auth-actions">
+  <button class="pri" onclick="authSignIn()">Se connecter</button>
+  <button onclick="authReset()">Mot de passe oublié ?</button>
+ </div>
+ <div class="auth-divider">ou</div>
+ <button style="width:100%;min-height:44px" onclick="authGoogle()">Continuer avec Google</button>
+ <div class="auth-create">
+  <p>Nouveau sur Strumi ?</p>
+  <button onclick="authSignUp()">Créer un compte</button>
+ </div>
  <button id="authUpdateBtn" class="pri sp" onclick="authUpdatePassword()" hidden>Enregistrer le nouveau mot de passe</button>
  <p class="auth-note">Tes morceaux sont conservés localement et synchronisés avec ton compte lorsque la connexion cloud est configurée.</p>
  <section id="identitySettings" class="auth-note" hidden style="border-top:1px solid var(--bd);padding-top:12px">
@@ -557,7 +581,7 @@ async function doImport(){
   $("#bkm").textContent=`${count} morceau(x) importé(s), médias inclus.`;renderList();
  }catch(e){$("#bkm").textContent="Import impossible : "+(e.message||"JSON invalide")}
 }
-(async()=>{await setupAuth();await init()})();
+(async()=>{await setupAuth();await init();document.body.classList.remove("auth-pending");if(!authUser&&!authDlg.open)authDlg.showModal()})();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
 </script>
 </body>
