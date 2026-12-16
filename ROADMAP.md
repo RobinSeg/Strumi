@@ -1,48 +1,62 @@
 # Feuille de route Strumi
 
-Ce document distingue les fonctions déjà présentes, celles en cours d'intégration et les idées qui nécessitent encore une conception.
+Cette feuille distingue les fonctions présentes, les validations réellement effectuées et les points encore nécessaires avant une bêta privée.
 
 ## Carnet de guitare — fonctions existantes
 - [x] Ajouter, modifier et supprimer un morceau.
 - [x] Titre, artiste, genre et tags personnalisés.
 - [x] Recherche, filtres et tri.
 - [x] Tablature écrite, image ou lien externe.
-- [x] Fichiers audio/vidéo locaux et liens YouTube.
+- [x] Fichiers audio/vidéo et liens YouTube.
 - [x] Suggestions de morceaux via iTunes Search API.
 - [x] Application installable (PWA) et base du mode hors ligne.
-- [x] Sauvegarde/restauration JSON incluant les médias importés (branche de développement).
+- [x] Sauvegarde/restauration JSON incluant les médias importés.
 
-## Comptes et données — en cours
+## Comptes et données
 - [x] Interface e-mail/mot de passe et Google OAuth.
 - [x] Schéma Supabase avec règles RLS par utilisateur.
 - [x] Bibliothèque locale séparée par compte.
 - [x] Synchronisation des fiches et stockage privé des médias.
 - [x] Import volontaire de la bibliothèque locale anonyme.
-- [ ] Tester réellement avec un projet Supabase configuré.
-- [ ] Valider la gestion des identités : liaison/déliaison Google et ajout/modification du mot de passe.
-- [x] Ajouter une première Edge Function sécurisée pour copier les morceaux et médias entre deux sessions confirmées, avec journal de reprise et conservation de la source.
-- [ ] Relier la migration à une interface à deux authentifications, prévisualisation et confirmation explicite.
-- [ ] Finaliser le transfert de méthode de connexion et le traitement de l'ancien compte après validation complète.
-- [ ] Tester deux comptes distincts et plusieurs appareils.
-- [ ] Tester les conflits de modifications simultanées.
-- [ ] Vérifier les suppressions, les reprises après perte réseau et les limites de stockage.
-- [ ] Ajouter une vraie interface de récupération/mise à jour du mot de passe.
-- [ ] Prévoir une gestion de quota et des messages clairs en cas d'échec de transfert.
+- [x] Tests manuels avec un projet Supabase réel.
+- [x] Tests manuels de deux comptes distincts et de plusieurs appareils.
+- [x] Tests manuels des images, audios et vidéos après déconnexion/reconnexion.
+- [x] Tests manuels de modification et suppression de morceaux.
+- [x] Edge Function de migration entre deux sessions confirmées, avec aperçu, confirmation, journal de reprise et conservation de la source.
+- [x] Edge Function de suppression du compte et de ses données déployée.
+- [x] Sauvegarde conditionnelle atomique pour détecter les modifications concurrentes.
+- [x] Pagination de la récupération cloud au-delà de la limite standard de lignes.
+- [x] Nettoyage local de suppression de compte avec détection des bases IndexedDB bloquées et reprise au prochain chargement.
+- [ ] Appliquer la migration SQL `20261216000100_atomic_song_sync.sql` au projet Supabase réel.
+- [ ] Valider les conflits de modifications simultanées sur deux appareils réels.
+- [ ] Valider la reprise après perte réseau sur appareils réels.
+- [ ] Tester RLS et Storage en tentant explicitement d'accéder aux données d'un autre compte.
+- [ ] Tester la suppression de compte avec un compte jetable.
+- [ ] Valider liaison/déliaison Google et ajout/modification du mot de passe dans tous les cas de connexion.
+- [ ] Tester les limites et quotas de stockage.
+- [ ] Ajouter une interface de résolution manuelle des conflits de synchronisation si les retours bêta le justifient.
 
-## Site de présentation
+## Qualité et automatisation
+- [x] Validation statique dans GitHub Actions.
+- [x] Playwright Chromium desktop et mobile.
+- [ ] Vérifier que la dernière suite Playwright passe après les ajouts de tests de pagination et de conflits.
+- [ ] Ajouter des tests automatisés d'intégration contre un projet Supabase de test (RLS, Storage et Edge Functions).
+- [ ] Ajouter des scénarios de reprise réseau et de synchronisation concurrente multi-appareils.
+
+## Site de présentation et bêta
 - [x] Page d'accueil de présentation.
 - [x] Instructions d'installation PWA.
-- [ ] Mettre à jour la présentation lorsque les comptes et la synchronisation seront validés.
+- [ ] Mettre à jour la présentation et la procédure bêta.
 - [ ] Vérifier l'accessibilité, l'affichage mobile et les liens avant publication.
+- [ ] Préparer une politique de confidentialité et une procédure de signalement des bugs.
+- [ ] Organiser un test privé avec un petit groupe avant toute ouverture plus large.
 
-## Communauté de guitaristes — idée à concevoir
-L'idée initiale évoque un espace où les guitaristes débutants et expérimentés pourraient partager leurs créations, tablatures et reprises.
-- [ ] Définir les profils et les informations visibles publiquement.
-- [ ] Définir les publications, commentaires et partages de tablatures/enregistrements.
-- [ ] Prévoir signalement, blocage, modération et règles de communauté avant toute ouverture publique.
-- [ ] Prévoir les droits d'auteur : ne pas permettre de publier librement des tablatures ou enregistrements sans autorisation.
-- [ ] Protéger la vie privée et éviter l'exposition d'informations personnelles.
-- [ ] Tester la sécurité et les permissions avant d'ouvrir la communauté.
+## Communauté de guitaristes — idée future
+L'espace communautaire n'est pas nécessaire pour la première bêta du carnet personnel.
+- [ ] Définir profils, publications, commentaires et partages.
+- [ ] Prévoir signalement, blocage, modération et règles de communauté.
+- [ ] Définir les droits d'auteur des tablatures et enregistrements.
+- [ ] Tester la sécurité et la vie privée avant toute ouverture publique.
 
 ## Publication
-L'hébergement sera choisi après les tests fonctionnels. Aucun déploiement public ne doit être considéré comme prêt tant que l'authentification, les données, les fichiers et les scénarios hors ligne n'ont pas été vérifiés.
+La branche de développement reste séparée de `main`. Aucun déploiement public ni aucune fusion ne doit être effectué avant validation des points de sécurité, fiabilité et bêta privée.
