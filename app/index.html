@@ -77,6 +77,16 @@ button.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
 .song:hover{background:var(--chip)}.song.sel{border-color:var(--ac);background:var(--chip)}
 .song b{display:block}.mut{color:var(--mut);font-size:13px}
 .chip{display:inline-block;background:var(--chip);border-radius:99px;padding:1px 9px;font-size:12px;margin:2px 3px 2px 0}
+.conflict-versions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.conflict-version{min-width:0;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.conflict-version h3{font-size:14px;margin:0 0 3px}
+.conflict-version .conflict-device{font-size:12px;color:var(--mut);margin-bottom:10px}
+.conflict-field{padding:7px 0;border-top:1px solid var(--bd);overflow-wrap:anywhere}
+.conflict-field strong{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-bottom:2px}
+.conflict-field.different{background:color-mix(in srgb,var(--ac) 8%,transparent);margin:0 -6px;padding:7px 6px;border-radius:6px}
+.conflict-field-value{white-space:pre-wrap;overflow-wrap:anywhere}
+.conflict-version button{width:100%;margin-top:12px;min-height:42px}
+@media(max-width:600px){.conflict-versions{grid-template-columns:1fr}}
 .chip.g{border:1px solid var(--ac)}
 #list{max-height:62vh;overflow:auto;margin-top:10px}
 textarea.tab{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto;min-height:260px;resize:vertical}
@@ -677,35 +687,7 @@ function renderList(){
  const k=q.trim().toLowerCase();
  let l=songs.filter(s=>(!fg||s.genre===fg)&&(!ft||tagsOf(s).includes(ft))&&(!k||[s.title,s.artist,s.genre,...tagsOf(s)].join(" ").toLowerCase().includes(k)));
  l.sort((a,b)=>sortBy==="added"?b.added-a.added:(a[sortBy]||"").localeCompare(b[sortBy]||"","fr",{sensitivity:"base"}));
- $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.syncConflict?'<span class="chip">Conflit à résoudre</span>':""}<span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
- $("#list").querySelectorAll(".song[data-song-id]").forEach(node=>node.addEventListener("click",()=>pick(node.dataset.songId)));
- $("#count").textContent=songs.length?`${l.length} / ${songs.length} morceau${songs.length>1?"x":""}`:"";
-}
-function pick(id){selId=id;document.body.classList.add("det");$(".app").classList.add("has-selection");renderList();renderDetail()}
-function editCurrentSong(){if(selId)openForm(selId)}
-function back(){document.body.classList.remove("det");$(".app").classList.remove("has-selection");selId=null;renderList();renderDetail()}
-const cur=()=>songs.find(s=>s.id===selId);
-
-function renderDetail(){
- const s=cur(),el=$("#right");
- if(!s){el.innerHTML=`<div class="card mut">Sélectionne un morceau pour voir sa tablature et ses enregistrements.${warn?`<p>⚠️ ${esc(warn)}</p>`:""}</div>`;return}
- const m=s.tabMode||"text";
- let tab="";
- if(m==="text")tab=`<textarea class="tab" id="tabtxt" spellcheck="false" placeholder="e|-----0-----\nB|---1---1---\nG|-0-------0-\nD|-----------\nA|-----------\nE|-----------" oninput="typeTab(this.value)">${esc(s.tabText||"")}</textarea><div class="mut">Enregistrement automatique.</div>`;
- if(m==="img")tab=(s.tabImg?`<img class="tab" id="tabimg" alt="Tablature">`:`<p class="mut">Aucune image importée.</p>`)+`<div class="row sp"><input type="file" accept="image/*" onchange="setImg(this.files[0])">${s.tabImg?`<button onclick="rmImg()">Retirer l’image</button>`:""}</div>`;
- if(m==="url"){const sq=encodeURIComponent(`${s.title} ${s.artist} tab`),tabLink=safeHttpUrl(s.tabUrl);
-  tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${tabLink?`<a href="${esc(tabLink)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:s.tabUrl?'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>':""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
- const media=(s.media||[]).map((x,i)=>{
-  let p="";
-  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<video controls data-i="${i}"></video>`:`<audio controls data-i="${i}"></audio>`;
-  else{const safeUrl=safeHttpUrl(x.url),id=ytId(safeUrl);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:safeUrl?`<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl)} ↗</a>`:'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>'}
-  return `<div class="media"><div class="head"><span><span class="chip g">${esc(x.kind)}</span> ${esc(x.name)}</span><button onclick="rmMedia(${i})">Supprimer</button></div>${p}</div>`}).join("");
- el.innerHTML=`<div class="card">
- <div class="head"><button class="back" onclick="back()">← Liste</button><span style="flex:1"></span><button onclick="editCurrentSong()">Modifier</button> <button id="del" onclick="delSong()" style="margin-left:6px">Supprimer</button></div>
- <h1>${esc(s.title)}</h1><div class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</div>
- <div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
- ${warn?`<p>⚠️ ${esc(warn)}</p>`:""}
- ${s.syncConflict?`<div class="card"><strong>Conflit de synchronisation</strong><p>Une version plus récente existe dans le cloud. Strumi a conservé ta version locale sans écraser l'autre appareil.</p>${s.syncConflictRemote?`<p>Tu peux choisir explicitement quelle version garder :</p><div class="row"><button onclick="resolveSongConflict('local')">Garder ma version</button><button onclick="resolveSongConflict('cloud')">Utiliser la version cloud</button></div>`:'<p class="mut">La version distante ne peut pas être récupérée automatiquement. Exporte ta bibliothèque avant toute autre manipulation.</p>'}</div>`:""}
+ $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.syncConflict?`<div class="card"><strong>Conflit de synchronisation</strong><p>Deux versions différentes de ce morceau ont été enregistrées. Compare-les avant de choisir laquelle conserver. Les champs qui diffèrent sont mis en évidence.</p>${s.syncConflictRemote?`<div class="conflict-versions">${renderConflictVersion("Version locale","Cet appareil",s,s.updatedAt,s.syncConflictRemote.data,"local")}${renderConflictVersion("Version cloud","Autre appareil",s.syncConflictRemote.data,s.syncConflictRemote.updated_at,s,"cloud")}</div>`:'<p class="mut">La version distante ne peut pas être récupérée automatiquement. Exporte ta bibliothèque avant toute autre manipulation.</p>'}</div>`:""}
  <h2 class="sp">Tablature</h2>
  <div class="seg"><button class="${m==="text"?"on":""}" onclick="setMode('text')">Écrire</button><button class="${m==="img"?"on":""}" onclick="setMode('img')">Image</button><button class="${m==="url"?"on":""}" onclick="setMode('url')">Lien web</button></div>
  ${tab}
