@@ -61,3 +61,23 @@ drop policy if exists "Users can delete their own Strumi media" on storage.objec
 create policy "Users can delete their own Strumi media"
   on storage.objects for delete
   using (bucket_id = 'song-media' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- Journal technique des migrations entre deux comptes authentifiés.
+-- Aucune ligne de ce journal n'est accessible aux clients anon/authenticated.
+-- Seule l'Edge Function utilisant service_role peut le lire et le modifier.
+create table if not exists public.account_merge_items (
+  source_user_id uuid not null,
+  target_user_id uuid not null,
+  source_song_id text not null,
+  target_song_id text not null,
+  status text not null default 'pending' check (status in ('pending', 'copied')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (source_user_id, target_user_id, source_song_id),
+  check (source_user_id <> target_user_id)
+);
+
+alter table public.account_merge_items enable row level security;
+revoke all on table public.account_merge_items from anon, authenticated;
+grant all on table public.account_merge_items to service_role;
