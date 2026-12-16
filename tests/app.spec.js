@@ -123,7 +123,6 @@ test("signs in and then opens the repertoire", async ({ page }) => {
 });
 
 test("creates a song, saves its tablature and restores it after reload", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "chromium-mobile", "The mobile view intentionally opens the detail pane after creation.");
   await openApp(page);
   await addSong(page, { title: "Test Song" });
   await page.locator("#tabtxt").fill("e|--0--\\nB|--1--");
@@ -135,19 +134,19 @@ test("creates a song, saves its tablature and restores it after reload", async (
 });
 
 test("search filters the repertoire", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "chromium-mobile", "Search is tested in the desktop list view; mobile list/detail switching has its own test.");
   await openApp(page);
   await addSong(page, { title: "Blue Train", genre: "Jazz", tags: "train, fingerstyle" });
   await addSong(page, { title: "Red House", genre: "Blues", tags: "classic" });
+  if ((page.viewportSize()?.width || 1280) <= 760) await page.locator("button.back").click();
   await page.locator("#q").fill("Train");
   await expect(page.locator(".song")).toHaveCount(1);
   await expect(page.locator(".song").first()).toContainText("Blue Train");
 });
 
 test("exports a JSON backup", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "chromium-mobile", "Backup export is tested in the desktop list view.");
   await openApp(page);
   await addSong(page, { title: "Backup Song" });
+  if ((page.viewportSize()?.width || 1280) <= 760) await page.locator("button.back").click();
   await page.getByRole("button", { name: "Sauvegarde" }).click();
   await page.getByRole("button", { name: "Exporter" }).click();
   const raw = await page.locator("#bkt").inputValue();
