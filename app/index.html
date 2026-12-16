@@ -10,14 +10,23 @@
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <style>
-:root{--bg:#f7f6fc;--surf:#fff;--tx:#1c1a33;--mut:#6a6685;--bd:#dedaf1;--ac:#5b3df5;--act:#fff;--chip:#ece9fb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;color-scheme:dark}}
+:root{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#f7f6fc;--surf:#fff;--tx:#1c1a33;--mut:#6a6685;--bd:#dedaf1;--ac:#5b3df5;--act:#fff;--chip:#ece9fb;color-scheme:light}
 :root[data-theme="dark"]{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;color-scheme:dark}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
 h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
-.app{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;max-width:1100px;margin:0 auto;padding:16px}
-.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.topbar{height:58px;display:grid;grid-template-columns:56px 1fr 56px;align-items:center;padding:0 12px;background:var(--surf);border-bottom:1px solid var(--bd)}
+.topbar h1{text-align:center;font-size:25px;letter-spacing:.02em;font-weight:800}
+.topbar #settingsBtn{width:40px;height:40px;padding:0;font-size:20px;border:0;background:transparent}
+.app{display:grid;grid-template-columns:minmax(0,420px);justify-content:center;gap:16px;max-width:1180px;margin:0 auto;padding:18px;transition:grid-template-columns .32s ease}
+.app.has-selection{grid-template-columns:minmax(280px,340px) minmax(0,1fr);justify-content:stretch}
+.app:not(.has-selection) #right{display:none}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+#left{min-width:0}
+#addSongBtn{width:100%;min-height:48px;margin:0 0 10px;font-size:18px;font-weight:650;border-radius:12px}
+#q{margin-bottom:0}
+#list{max-height:62vh;overflow:auto;margin-top:12px}
 input,select,textarea,button{font:inherit;color:inherit}
 input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;width:100%}
 button{background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:6px 11px;cursor:pointer}
@@ -54,9 +63,12 @@ body.auth-pending .app,body.auth-required .app{visibility:hidden;pointer-events:
 label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 .sug{display:block;width:100%;text-align:left;margin-top:4px;padding:7px 10px}.sug b{font-weight:600}.sug:hover{border-color:var(--ac);background:var(--chip)}.back{display:none}.sp{margin-top:14px}
 @media(max-width:760px){
- .app{grid-template-columns:1fr;gap:10px;padding:10px}
- .card{padding:12px}
- body.det #left{display:none}body:not(.det) #right{display:none}
+ .app{display:grid;grid-template-columns:100vw 100vw;gap:0;width:200vw;max-width:none;padding:12px 0 20px;transform:translateX(0);transition:transform .32s cubic-bezier(.2,.75,.25,1)}
+ .app.has-selection{grid-template-columns:100vw 100vw;transform:translateX(-100vw)}
+ .app:not(.has-selection) #right{display:none}
+ .app.has-selection #right{display:block}
+ #left,#right{width:calc(100vw - 24px);margin:0 12px;min-width:0}
+ .card{padding:14px}
  .back{display:inline-block}
  button,input,select{min-height:44px}
  textarea.tab{min-height:42vh}
@@ -67,9 +79,10 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 </style>
 </head>
 <body class="auth-pending auth-required">
+<header class="topbar"><button id="settingsBtn" aria-label="Paramètres" title="Paramètres" onclick="openAccountSettings()">⚙</button><h1>🎸 Strumi</h1><span></span></header>
 <div class="app">
 <section id="left" class="card">
- <div class="head"><h1>🎸 Strumi</h1><div class="row" style="flex:0 0 auto"><button id="settingsBtn" aria-label="Paramètres" title="Paramètres" onclick="openAccountSettings()">⚙</button><button class="pri" onclick="openForm()">+ Ajouter</button></div></div>
+ <button id="addSongBtn" class="pri" onclick="openForm()">＋ Ajouter</button>
  <div id="accountStatus" class="mut" aria-live="polite" hidden></div>
  <input id="q" type="search" name="song-search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Rechercher (titre, artiste, genre, tag)…" oninput="q=this.value;renderList()">
  <div class="row sp" style="margin-top:8px">
@@ -456,8 +469,8 @@ function renderList(){
  $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" onclick="pick('${s.id}')"><b>${esc(s.title)}</b><span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
  $("#count").textContent=songs.length?`${l.length} / ${songs.length} morceau${songs.length>1?"x":""}`:"";
 }
-function pick(id){selId=id;document.body.classList.add("det");renderList();renderDetail()}
-function back(){document.body.classList.remove("det");selId=null;renderList();renderDetail()}
+function pick(id){selId=id;document.body.classList.add("det");$(".app").classList.add("has-selection");renderList();renderDetail()}
+function back(){document.body.classList.remove("det");$(".app").classList.remove("has-selection");selId=null;renderList();renderDetail()}
 const cur=()=>songs.find(s=>s.id===selId);
 
 function renderDetail(){
@@ -514,7 +527,7 @@ function saveForm(){
  let s=songs.find(x=>x.id===editId);
  if(!s){s={id:uid(),added:Date.now(),media:[],tabMode:"text"};songs.push(s)}
  Object.assign(s,{title,artist:$("#f_a").value.trim(),genre:$("#f_g").value.trim(),tags});
- persist(s);dlg.close();selId=s.id;document.body.classList.add("det");renderList();renderDetail();
+ persist(s);dlg.close();selId=s.id;document.body.classList.add("det");$(".app").classList.add("has-selection");renderList();renderDetail();
 }
 let sugT=null,sugAbort=null,sugItems=[];
 const GENRES={"Alternative":"Alternatif","Alternative Rock":"Rock alternatif","Indie Rock":"Rock indé","Hard Rock":"Hard rock","Hip-Hop/Rap":"Rap","R&B/Soul":"R&B / Soul","Electronic":"Électro","Metal":"Métal","Classical":"Classique","Singer/Songwriter":"Folk","Variété française":"Chanson française","French Pop":"Chanson française","Chanson française":"Chanson française","Latin":"Latino","Soundtrack":"Bande originale","K-Pop":"K-pop","Rock":"Rock","Pop":"Pop","Folk":"Folk","Blues":"Blues","Jazz":"Jazz","Reggae":"Reggae","Country":"Country","Punk":"Punk","Dance":"Dance"};
