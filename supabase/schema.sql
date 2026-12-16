@@ -17,17 +17,6 @@ create policy "Users can read their own songs"
   on public.songs for select
   using (auth.uid() = user_id);
 
-drop policy if exists "Users can insert their own songs" on public.songs;
-create policy "Users can insert their own songs"
-  on public.songs for insert
-  with check (auth.uid() = user_id);
-
-drop policy if exists "Users can update their own songs" on public.songs;
-create policy "Users can update their own songs"
-  on public.songs for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
 drop policy if exists "Users can delete their own songs" on public.songs;
 create policy "Users can delete their own songs"
   on public.songs for delete
