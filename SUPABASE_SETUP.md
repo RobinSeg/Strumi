@@ -12,10 +12,18 @@ La clé publishable/anon est destinée au navigateur. N'utilise jamais la clé `
 ## 2. Activer la connexion e-mail
 Dans Authentication > Providers, active Email. Configure la confirmation d'adresse selon ton choix.
 
-## 3. Activer Google
-Dans Authentication > Providers > Google, active le fournisseur et renseigne les identifiants OAuth créés dans Google Cloud Console.
-Ajoute l'URL de ton application dans Authentication > URL Configuration > Redirect URLs.
-Pour tester en local, ajoute aussi l'URL locale utilisée.
+## 3. Activer Google (configuration nécessaire)
+
+Le bouton Google appelle déjà `signInWithOAuth({ provider: "google" })`. Si Supabase répond que le fournisseur est désactivé ou si Google refuse la connexion, termine cette configuration :
+
+1. Dans Google Cloud Console, crée ou sélectionne un projet et configure l'écran de consentement OAuth. Pendant les tests, si l'application est en mode « Testing », ajoute le compte Google de test comme utilisateur test.
+2. Crée un identifiant OAuth de type « Application Web ».
+3. Dans les URI de redirection autorisés du client OAuth Google, ajoute exactement l'URL de callback affichée dans Supabase > Authentication > Providers > Google. Pour ce projet, elle doit être `https://ellqofxmvkndxodulrmm.supabase.co/auth/v1/callback`.
+4. Copie le Client ID et le Client Secret Google dans Supabase > Authentication > Providers > Google, puis active le fournisseur. Ne place jamais le Client Secret dans le dépôt GitHub, dans `supabase-config.js` ou dans le navigateur.
+5. Dans Supabase > Authentication > URL Configuration > Redirect URLs, autorise l'adresse de l'application de test : `https://strumi-git-feat-accounts-auth-foundation-robinsegs-projects.vercel.app/**`.
+6. Enregistre les réglages. Le Site URL doit rester l'adresse stable de l'application, et non l'URL de callback Supabase.
+
+Pour tester en local, ajoute également l'URL locale exacte utilisée dans Redirect URLs. Le retour OAuth doit revenir vers l'adresse de Strumi, tandis que Google redirige d'abord vers le callback Supabase.
 
 ## 4. Préparer la base de données
 Dans Supabase > SQL Editor, exécute le contenu de `supabase/schema.sql`.
