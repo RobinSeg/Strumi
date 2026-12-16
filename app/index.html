@@ -451,23 +451,31 @@ async function cloudSerialize(song){
  const data={...song},uploadedPaths=[],obsoletePaths=[...(song.deletedStoragePaths||[])];
  try{
   if(data.tabImg instanceof Blob){
-   const path=authUser.id+"/"+song.id+"/tab-image-"+uid();
-   const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:false,contentType:data.tabImg.type||"image/*"});
-   if(error)throw error;uploadedPaths.push(path);data.tabImgPath=path;
-   if(song.tabImgPath&&song.tabImgPath!==path)obsoletePaths.push(song.tabImgPath);
+   if(song.tabImgCloudSynced&&song.tabImgPath)data.tabImgPath=song.tabImgPath;
+   else{
+    const path=authUser.id+"/"+song.id+"/tab-image-"+uid();
+    const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:false,contentType:data.tabImg.type||"image/*"});
+    if(error)throw error;uploadedPaths.push(path);data.tabImgPath=path;
+    if(song.tabImgPath&&song.tabImgPath!==path)obsoletePaths.push(song.tabImgPath);
+   }
   }
   else if(!data.tabImgPath)delete data.tabImgPath;
-  delete data.tabImg;delete data.deletedStoragePaths;delete data.syncConflict;delete data.syncConflictRemote;
+  delete data.tabImg;delete data.tabImgCloudSynced;delete data.deletedStoragePaths;delete data.syncConflict;delete data.syncConflictRemote;
   data.media=(data.media||[]).map(m=>({...m}));
-  for(const m of data.media){
+  for(let i=0;i<data.media.length;i++){
+   const m=data.media[i],localMedia=song.media?.[i];
    if(m.blob instanceof Blob){
-    const oldPath=m.storagePath;
-    const path=authUser.id+"/"+song.id+"/media-"+uid();
-    const {error}=await supabaseClient.storage.from("song-media").upload(path,m.blob,{upsert:false,contentType:m.blob.type||"application/octet-stream"});
-    if(error)throw error;
-    uploadedPaths.push(path);m.storagePath=path;delete m.blob;
-    if(oldPath&&oldPath!==path)obsoletePaths.push(oldPath);
+    if(localMedia?.cloudBlobSynced&&localMedia.storagePath){m.storagePath=localMedia.storagePath;delete m.blob}
+    else{
+     const oldPath=m.storagePath;
+     const path=authUser.id+"/"+song.id+"/media-"+uid();
+     const {error}=await supabaseClient.storage.from("song-media").upload(path,m.blob,{upsert:false,contentType:m.blob.type||"application/octet-stream"});
+     if(error)throw error;
+     uploadedPaths.push(path);m.storagePath=path;delete m.blob;
+     if(oldPath&&oldPath!==path)obsoletePaths.push(oldPath);
+    }
    }
+   delete m.cloudBlobSynced;
   }
   return {data,uploadedPaths,obsoletePaths:[...new Set(obsoletePaths)]};
  }catch(error){
@@ -479,12 +487,12 @@ async function cloudRestore(data){
  const song={...data};
  if(song.tabImgPath){
   const {data:file,error}=await supabaseClient.storage.from("song-media").download(song.tabImgPath);
-  if(error)throw error;if(file)song.tabImg=file;
+  if(error)throw error;if(file){song.tabImg=file;song.tabImgCloudSynced=true}
  }
  song.media=(song.media||[]).map(m=>({...m}));
  for(const m of song.media)if(m.storagePath){
   const {data:file,error}=await supabaseClient.storage.from("song-media").download(m.storagePath);
-  if(error)throw error;if(file)m.blob=file;
+  if(error)throw error;if(file){m.blob=file;m.cloudBlobSynced=true}
  }
  return song;
 }
@@ -516,8 +524,8 @@ async function pushCloudSong(song){
  song.cloudUpdatedAt=result.updated_at;
  song.updatedAt=Date.parse(result.updated_at)||Date.now();
  song.syncPending=false;song.syncConflict=false;
- if(data.tabImgPath)song.tabImgPath=data.tabImgPath;
- song.media=(song.media||[]).map((m,i)=>({...m,...(data.media?.[i]?.storagePath?{storagePath:data.media[i].storagePath}: {})}));
+ if(data.tabImgPath){song.tabImgPath=data.tabImgPath;if(song.tabImg instanceof Blob)song.tabImgCloudSynced=true}
+ song.media=(song.media||[]).map((m,i)=>({...m,...(data.media?.[i]?.storagePath?{storagePath:data.media[i].storagePath,cloudBlobSynced:m.blob instanceof Blob}: {})}));
  const activePaths=[data.tabImgPath,...(data.media||[]).map(m=>m.storagePath)].filter(Boolean);
  const obsolete=serialized.obsoletePaths.filter(path=>!activePaths.includes(path));
  song.deletedStoragePaths=obsolete;
@@ -709,8 +717,8 @@ function safeHttpUrl(value){
 function ytId(u){const m=String(u||"").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/);return m&&m[1]}
 function typeTab(v){const s=cur();s.tabText=v;clearTimeout(timer);timer=setTimeout(()=>persist(s),400)}
 function setMode(m){const s=cur();s.tabMode=m;persist(s);renderDetail()}
-function setImg(f){if(!f)return;const s=cur();s.tabImg=f;persist(s);renderDetail()}
-function rmImg(){const s=cur();if(s.tabImgPath)(s.deletedStoragePaths||=[]).push(s.tabImgPath);delete s.tabImg;delete s.tabImgPath;persist(s);renderDetail()}
+function setImg(f){if(!f)return;const s=cur();s.tabImg=f;s.tabImgCloudSynced=false;persist(s);renderDetail()}
+function rmImg(){const s=cur();if(s.tabImgPath)(s.deletedStoragePaths||=[]).push(s.tabImgPath);delete s.tabImg;delete s.tabImgPath;delete s.tabImgCloudSynced;persist(s);renderDetail()}
 function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;const safe=safeHttpUrl(u);if(u&&!safe){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}s.tabUrl=safe;warn="";persist(s);renderDetail()}
 function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:$("#mk").value,name:f.name,blob:f});persist(s);renderDetail()}
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;u=safeHttpUrl(u);if(!u){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});warn="";persist(s);renderDetail()}
