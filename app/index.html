@@ -720,7 +720,7 @@ function renderDetail(){
   tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${tabLink?`<a href="${esc(tabLink)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:s.tabUrl?'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>':""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
  const media=(s.media||[]).map((x,i)=>{
   let p="";
-  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<video controls preload="metadata" playsinline data-i="${i}"></video>`:`<audio controls preload="metadata" data-i="${i}"></audio>`;
+  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<button type="button" data-video-preview="${i}">Lire la vidéo</button><div data-video-container="${i}"></div>`:`<audio controls preload="metadata" data-i="${i}"></audio>`;
   else{const safeUrl=safeHttpUrl(x.url),id=ytId(safeUrl);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:safeUrl?`<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl)} ↗</a>`:'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>'}
   return `<div class="media"><div class="head"><span><span class="chip g">${esc(x.kind)}</span> ${esc(x.name)}</span><button onclick="rmMedia(${i})">Supprimer</button></div>${p}</div>`}).join("");
  el.innerHTML=`<div class="card">
@@ -738,7 +738,13 @@ function renderDetail(){
  <div class="row sp" style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🔎 Trouver sur YouTube ↗</a><a href="https://music.youtube.com/search?q=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🎵 YouTube Music ↗</a></div><p class="mut" style="margin:6px 0">Copie le lien de la vidéo trouvée, puis colle-le ici :</p><div class="row"><input id="mu" placeholder="Lien YouTube (ou autre)"><button onclick="pasteUrl()" style="flex:0 0 auto">📋 Coller</button><button onclick="addUrl()" style="flex:0 0 auto">Ajouter</button></div></div>
  </div>`;
  if(m==="img"&&s.tabImg)$("#tabimg").src=URL.createObjectURL(s.tabImg);
- el.querySelectorAll("[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
+ el.querySelectorAll("audio[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
+ el.querySelectorAll("[data-video-preview]").forEach(button=>button.addEventListener("click",()=>{
+  const index=Number(button.dataset.videoPreview),item=s.media[index],container=el.querySelector('[data-video-container="'+index+'"]');
+  if(!item?.blob||!container)return;
+  const player=document.createElement("video");player.controls=true;player.preload="metadata";player.playsInline=true;player.style.width="100%";player.style.borderRadius="8px";
+  player.src=URL.createObjectURL(item.blob);container.replaceChildren(player);button.remove();
+ }));
 }
 function safeHttpUrl(value){
  try{const url=new URL(String(value||""));return url.protocol==="http:"||url.protocol==="https:"?url.href:""}
