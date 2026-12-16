@@ -77,3 +77,19 @@ Le journal `account_merge_items` est créé par la version mise à jour de `supa
 5. Après copie, vérifier manuellement les fiches et chaque fichier média dans le compte cible. Garder le compte source jusqu'à validation complète.
 
 La clé serveur `service_role` est fournie à l'environnement de l'Edge Function par Supabase. Ne la colle jamais dans le dépôt, dans `supabase-config.js), dans le navigateur ou dans cette conversation.
+
+
+## 7. Suppression du compte et de ses données
+
+La page Paramètres de Strumi propose une suppression définitive protégée par la saisie exacte de la phrase « Supprimer mon compte ». Le navigateur appelle l'Edge Function `delete-account-data` avec la session de l'utilisateur. La fonction vérifie le jeton auprès de Supabase Auth, supprime tous les objets du dossier Storage de cet utilisateur (y compris les fichiers orphelins), ses lignes `songs`, les entrées de journal de migration qui le concernent, puis supprime son utilisateur Auth. La clé secrète Supabase reste exclusivement dans l'environnement serveur.
+
+Avant d'activer cette fonction, déploie-la depuis la racine du dépôt :
+
+```powershell
+supabase functions deploy delete-account-data
+supabase functions list
+```
+
+La fonction est configurée avec `verify_jwt = false` pour accepter le jeton de session transmis et le vérifier elle-même avec l'API Auth serveur. Elle exige également que le corps de la requête contienne la phrase de confirmation exacte. En cas d'échec partiel, l'utilisateur Auth n'est supprimé qu'en dernier afin de permettre une nouvelle tentative tant que sa session est encore valide.
+
+**Attention :** la suppression est irréversible. Elle ne doit être testée qu'avec un compte de test dont les données peuvent être perdues.
