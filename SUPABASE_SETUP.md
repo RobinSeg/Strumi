@@ -65,6 +65,15 @@ Le dépôt contient maintenant une Edge Function `merge-account-data` qui prépa
 
 Le journal `account_merge_items` est créé par la version mise à jour de `supabase/schema.sql`. L'Edge Function est configurée avec `verify_jwt = true` et utilise uniquement la clé serveur fournie dans l'environnement Supabase. Cette clé ne doit jamais être ajoutée à `supabase-config.js` ou au navigateur.
 
-**Important :** cette première étape copie les données sans supprimer le compte source ni transférer l'identité OAuth. Elle n'est pas encore reliée à l'interface Strumi : ne lance pas de fusion manuelle et ne supprime aucun utilisateur. Le parcours d'authentification des deux comptes, l'écran de prévisualisation/confirmation, la validation après copie et le transfert final de méthode de connexion doivent être développés et testés avant toute utilisation réelle.
+**État du parcours dans l'application :** la fenêtre « Mon compte » propose maintenant de vérifier l'ancien compte par son mot de passe, d'afficher un aperçu sans modifier les données, puis de confirmer la copie vers le compte actuellement connecté. Le parcours est volontairement limité à l'ancien compte e-mail/mot de passe vers le compte de destination déjà connecté. Le jeton du compte source est conservé uniquement en mémoire pendant la session de la page et transmis à l'Edge Function pour vérification serveur.
 
-Déploiement ultérieur (après finalisation du parcours UI) : lier le projet Supabase avec la CLI, puis déployer `supabase/functions/merge-account-data`. Exécuter d'abord la mise à jour de `supabase/schema.sql` dans SQL Editor. Ne jamais copier la clé service-role/secret dans le dépôt.
+**Limites importantes :** cette opération copie les morceaux et les médias, mais ne fusionne pas les utilisateurs Auth et ne rattache pas automatiquement l'identité Google au compte cible. Le compte source et ses données restent intacts. Après copie, l'utilisateur doit se déconnecter et vérifier la bibliothèque cible. La liaison définitive de l'identité Google doit être effectuée séparément et ne peut pas réussir tant que cette identité est encore attachée à un autre utilisateur. Aucun compte n'est supprimé automatiquement.
+
+**Avant tout test réel :**
+1. Exécuter à nouveau le contenu mis à jour de `supabase/schema.sql` dans Supabase > SQL Editor afin de créer le journal privé `account_merge_items`.
+2. Déployer l'Edge Function `supabase/functions/merge-account-data` sur le projet `ellqofxmvkndxodulrmm` avec Supabase CLI. La configuration du dépôt conserve `verify_jwt = true`.
+3. Vérifier que la fonction est déployée et que les deux comptes ont la même adresse e-mail confirmée.
+4. Tester d'abord l'aperçu. Vérifier les nombres de morceaux et médias avant de confirmer la copie.
+5. Après copie, vérifier manuellement les fiches et chaque fichier média dans le compte cible. Garder le compte source jusqu'à validation complète.
+
+La clé serveur `service_role` est fournie à l'environnement de l'Edge Function par Supabase. Ne la colle jamais dans le dépôt, dans `supabase-config.js), dans le navigateur ou dans cette conversation.
