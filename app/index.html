@@ -457,7 +457,7 @@ async function cloudSerialize(song){
    if(song.tabImgPath&&song.tabImgPath!==path)obsoletePaths.push(song.tabImgPath);
   }
   else if(!data.tabImgPath)delete data.tabImgPath;
-  delete data.tabImg;delete data.deletedStoragePaths;delete data.syncConflict;
+  delete data.tabImg;delete data.deletedStoragePaths;delete data.syncConflict;delete data.syncConflictRemote;
   data.media=(data.media||[]).map(m=>({...m}));
   for(const m of data.media){
    if(m.blob instanceof Blob){
@@ -507,7 +507,9 @@ async function pushCloudSong(song){
    const {error:cleanupError}=await supabaseClient.storage.from("song-media").remove(serialized.uploadedPaths);
    if(cleanupError)console.warn("Strumi: nettoyage des fichiers média en conflit à reprendre.",cleanupError);
   }
+  const {data:remote,error:remoteError}=await supabaseClient.from("songs").select("data,updated_at").eq("id",song.id).maybeSingle();
   song.syncConflict=true;song.syncPending=true;
+  if(!remoteError&&remote?.data&&remote?.updated_at)song.syncConflictRemote={data:remote.data,updated_at:remote.updated_at};
   await tx("readwrite",st=>st.put(song));
   return {saved:false,conflict:true};
  }
@@ -535,7 +537,27 @@ async function pushCloudSong(song){
 function queueCloudSong(song){
  syncQueue=syncQueue.then(()=>pushCloudSong(song)).then(result=>{
   if(result?.conflict){warn="Conflit de synchronisation : une version plus récente existe sur un autre appareil. Ta version locale est conservée et n'a pas écrasé la version distante.";renderList();renderDetail()}
+  else if(result?.saved&&warn.startsWith("Conflit de synchronisation")){warn="";renderList();renderDetail()}
  }).catch(e=>{warn="Synchronisation en attente : "+(e.message||"connexion indisponible");renderDetail()});
+}
+async function resolveSongConflict(choice){
+ const song=cur(),remote=song?.syncConflictRemote;
+ if(!song||!remote||!["local","cloud"].includes(choice))return;
+ try{
+  if(choice==="cloud"){
+   const restored=await cloudRestore(remote.data);
+   restored.updatedAt=Date.parse(remote.updated_at)||Date.now();restored.cloudUpdatedAt=remote.updated_at;restored.syncPending=false;restored.syncConflict=false;
+   await tx("readwrite",st=>st.put(restored));
+   songs=songs.map(item=>item.id===song.id?restored:item);
+   warn="Version cloud récupérée sur cet appareil.";
+  }else{
+   song.cloudUpdatedAt=remote.updated_at;delete song.syncConflictRemote;song.syncConflict=false;song.syncPending=true;
+   await tx("readwrite",st=>st.put(song));
+   warn="Version locale choisie. Envoi de cette version vers le cloud…";
+   queueCloudSong(song);
+  }
+  renderList();renderDetail();
+ }catch(error){warn="Résolution du conflit impossible : "+(error.message||"erreur");renderDetail()}
 }
 window.addEventListener("online",()=>{if(authUser&&supabaseClient)syncAccountLibrary()});
 async function removeCloudSong(row){
@@ -668,6 +690,7 @@ function renderDetail(){
  <h1>${esc(s.title)}</h1><div class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</div>
  <div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
  ${warn?`<p>⚠️ ${esc(warn)}</p>`:""}
+ ${s.syncConflict?`<div class="card"><strong>Conflit de synchronisation</strong><p>Une version plus récente existe dans le cloud. Strumi a conservé ta version locale sans écraser l'autre appareil.</p>${s.syncConflictRemote?`<p>Tu peux choisir explicitement quelle version garder :</p><div class="row"><button onclick="resolveSongConflict('local')">Garder ma version</button><button onclick="resolveSongConflict('cloud')">Utiliser la version cloud</button></div>`:'<p class="mut">La version distante ne peut pas être récupérée automatiquement. Exporte ta bibliothèque avant toute autre manipulation.</p>'}</div>`:""}
  <h2 class="sp">Tablature</h2>
  <div class="seg"><button class="${m==="text"?"on":""}" onclick="setMode('text')">Écrire</button><button class="${m==="img"?"on":""}" onclick="setMode('img')">Image</button><button class="${m==="url"?"on":""}" onclick="setMode('url')">Lien web</button></div>
  ${tab}
