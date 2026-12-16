@@ -70,6 +70,8 @@ for (const [name, ok] of [
   ["cloud song pagination", app.includes(".range(offset,offset+999)")],
   ["versioned media uploads", app.includes("tab-image-"+'"+uid()') && app.includes('"media-"+uid()')],
   ["blocked local database deletion is reported", app.includes('request.onblocked=()=>reject(new Error("La base locale est encore utilisée') && app.includes("strumi-pending-local-delete")],
+  ["external links are restricted to HTTP(S)", app.includes("function safeHttpUrl(value)") && app.includes("url.protocol===\"http:\"||url.protocol===\"https:\"")],
+  ["song identifiers are not interpolated into inline JavaScript", app.includes('data-song-id="${esc(s.id)}"') && !app.includes('onclick="pick(\'${s.id}\')') && app.includes('onclick="editCurrentSong()"')],
   ["Playwright covers cloud pagination and conflicts", read("tests/app.spec.js").includes("pagination loads every cloud song") && read("tests/app.spec.js").includes("concurrent cloud edit is detected")]
 ]) {
   if (ok) pass(name); else fail(name, "expected implementation marker is missing");
