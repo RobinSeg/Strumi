@@ -22,7 +22,7 @@ const AUTH_STUB = `
         window.__STRUMI_SELECT_RANGES__.push([from, to]);
         return builder;
       },
-      maybeSingle() { return Promise.resolve({ data: null, error: null }); },
+      maybeSingle() { return Promise.resolve({ data: window.__STRUMI_TEST_REMOTE_ROW__ || null, error: null }); },
       single() { return Promise.resolve({ data: { updated_at: new Date().toISOString() }, error: null }); },
       then(resolve, reject) {
         const rows = window.__STRUMI_TEST_ROWS__ || [];
@@ -75,7 +75,8 @@ const AUTH_STUB = `
         },
         rpc: async (name, args) => {
           window.__STRUMI_RPC_CALLS__.push({ name, args });
-          const configured = window.__STRUMI_TEST_RPC_RESULT__;
+          let configured = window.__STRUMI_TEST_RPC_RESULT__;
+          if (Array.isArray(configured)) configured = configured.shift();
           return { data: configured || [{ saved: true, updated_at: new Date().toISOString() }], error: null };
         },
         functions: { async invoke() { return { data: { ok: true }, error: null }; } }
@@ -235,6 +236,10 @@ test("pagination loads every cloud song beyond the default Supabase row limit", 
 test("a concurrent cloud edit is detected without overwriting the remote version", async ({ page }) => {
   await page.addInitScript(() => {
     window.__STRUMI_TEST_RPC_RESULT__ = [{ saved: false, updated_at: null }];
+    window.__STRUMI_TEST_REMOTE_ROW__ = {
+      data: { id: "remote-version", title: "Remote Version", artist: "Test", genre: "Rock", tags: [], media: [] },
+      updated_at: "2026-12-16T02:00:00.000Z"
+    };
   });
   await openApp(page);
   await addSong(page, { title: "Local Conflict Copy" });
@@ -242,9 +247,14 @@ test("a concurrent cloud edit is detected without overwriting the remote version
     await page.locator(".song").filter({ hasText: "Local Conflict Copy" }).click();
   }
   await expect(page.locator("#right")).toContainText("Conflit de synchronisation");
+  await expect(page.getByRole("button", { name: "Garder ma version" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Utiliser la version cloud" })).toBeVisible();
   await expect(page.locator(".song").filter({ hasText: "Local Conflict Copy" })).toBeVisible();
+  await page.getByRole("button", { name: "Garder ma version" }).click();
+  await expect(page.locator("#right")).toContainText("Version locale choisie");
   const calls = await page.evaluate(() => window.__STRUMI_RPC_CALLS__);
-  expect(calls.some(call => call.name === "save_song_if_unchanged")).toBeTruthy();
+  expect(calls.filter(call => call.name === "save_song_if_unchanged")).toHaveLength(2);
+  expect(calls[1].args.p_expected_updated_at).toBe("2026-12-16T02:00:00.000Z");
 });
 
 
