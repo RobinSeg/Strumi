@@ -253,6 +253,13 @@ test("a concurrent cloud edit is detected without overwriting the remote version
     await page.locator(".song").filter({ hasText: "Local Conflict Copy" }).click();
   }
   await expect(page.locator("#right")).toContainText("Conflit de synchronisation");
+  await expect(page.locator("#right")).toContainText("Version locale");
+  await expect(page.locator("#right")).toContainText("Cet appareil");
+  await expect(page.locator("#right")).toContainText("Version cloud");
+  await expect(page.locator("#right")).toContainText("Autre appareil");
+  await expect(page.locator("#right")).toContainText("Local Conflict Copy");
+  await expect(page.locator("#right")).toContainText("Remote Version");
+  await expect(page.locator("#right")).toContainText("différent");
   await expect(page.getByRole("button", { name: "Garder ma version" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Utiliser la version cloud" })).toBeVisible();
   await expect(page.locator(".song").filter({ hasText: "Local Conflict Copy" })).toContainText("Conflit à résoudre");
