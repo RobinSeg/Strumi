@@ -83,8 +83,8 @@ create or replace function public.save_song_if_unchanged(
 returns table(saved boolean, updated_at timestamptz)
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = ''
+as $
 declare
   v_updated_at timestamptz;
 begin
