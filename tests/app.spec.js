@@ -327,3 +327,19 @@ test("editing song details does not reupload unchanged media", async ({ page }) 
   await expect.poll(() => page.evaluate(() => window.__STRUMI_RPC_CALLS__.length)).toBe(3);
   expect(await page.evaluate(() => window.__STRUMI_UPLOADS__.length)).toBe(1);
 });
+
+
+test("startup retries pending local deletion before reopening a deleted account library", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("strumi-pending-local-delete", "playwright-user");
+  });
+  await page.goto("/app/");
+  await expect(page.locator("#authDlg")).toBeVisible();
+  await expect(page.locator("body")).toHaveClass(/auth-required/);
+  const state = await page.evaluate(async () => ({
+    marker: localStorage.getItem("strumi-pending-local-delete"),
+    databases: await indexedDB.databases()
+  }));
+  expect(state.marker).toBeNull();
+  expect(state.databases.some(database => database.name === "repertoire-guitare-playwright-user")).toBeFalsy();
+});
