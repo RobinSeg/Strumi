@@ -47,3 +47,13 @@ Ne considère donc pas cette étape comme une sauvegarde cloud de tes morceaux.
 - La bibliothèque locale anonyme reste séparée. Son transfert est volontaire et se fait avec le bouton d'import de la fenêtre Compte.
 - La synchronisation nécessite une connexion réseau. Les modifications locales sont conservées si le réseau tombe ; la reprise automatique est tentée au retour en ligne.
 - Cette version doit encore être testée avec un vrai projet Supabase et plusieurs comptes/appareils avant d'être considérée comme prête pour un usage public.
+
+## 5. Liaison des méthodes de connexion (en préparation)
+
+Strumi ajoute une rubrique « Méthodes de connexion » dans la fenêtre du compte. Elle permet de consulter les identités associées, de lancer la liaison Google depuis une session déjà ouverte et de délier Google uniquement lorsqu'une autre identité reste disponible.
+
+Avant d'utiliser la liaison manuelle, active **Allow manual linking** dans Supabase Dashboard > Authentication > Settings (le libellé et l'emplacement peuvent évoluer). Cette fonction Supabase est actuellement indiquée comme bêta dans la documentation. La liaison OAuth utilise `supabase.auth.linkIdentity({ provider: 'google' })` et nécessite une session active.
+
+Important : si l'identité Google est déjà attachée à un autre utilisateur Supabase, `linkIdentity()` échoue. La liaison manuelle ne fusionne pas les lignes `songs` ni les fichiers Storage de deux utilisateurs existants. La migration de ces données doit faire l'objet d'une opération serveur dédiée, authentifiée des deux côtés, avec vérification des deux sessions et de la propriété de chaque fichier. Ne jamais déplacer les données en se basant uniquement sur une adresse e-mail et ne jamais exposer la clé `service_role` dans le navigateur.
+
+Le bouton « Ajouter / modifier mon mot de passe » utilise la mise à jour du mot de passe de l'utilisateur connecté. Vérifier le flux avec une session Google avant de considérer cette méthode comme validée.
