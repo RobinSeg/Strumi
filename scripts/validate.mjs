@@ -72,7 +72,8 @@ for (const [name, ok] of [
   ["blocked local database deletion is reported", app.includes('request.onblocked=()=>reject(new Error("La base locale est encore utilisée') && app.includes("strumi-pending-local-delete")],
   ["external links are restricted to HTTP(S)", app.includes("function safeHttpUrl(value)") && app.includes("url.protocol===\"http:\"||url.protocol===\"https:\"")],
   ["song identifiers are not interpolated into inline JavaScript", app.includes('data-song-id="${esc(s.id)}"') && !app.includes('onclick="pick(\'${s.id}\')') && app.includes('onclick="editCurrentSong()"')],
-  ["Playwright covers cloud pagination and conflicts", read("tests/app.spec.js").includes("pagination loads every cloud song") && read("tests/app.spec.js").includes("concurrent cloud edit is detected")]
+  ["conflicts offer explicit local or cloud resolution", app.includes("resolveSongConflict(choice)") && app.includes("Garder ma version") && app.includes("Utiliser la version cloud")],
+  ["Playwright covers cloud pagination, conflict resolution and unsafe links", read("tests/app.spec.js").includes("pagination loads every cloud song") && read("tests/app.spec.js").includes("concurrent cloud edit is detected") && read("tests/app.spec.js").includes("imported external links cannot execute script URLs")]
 ]) {
   if (ok) pass(name); else fail(name, "expected implementation marker is missing");
 }
