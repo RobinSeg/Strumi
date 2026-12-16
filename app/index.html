@@ -10,9 +10,9 @@
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <style>
-:root{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-:root[data-theme="light"]{--bg:#f7f6fc;--surf:#fff;--tx:#1c1a33;--mut:#6a6685;--bd:#dedaf1;--ac:#5b3df5;--act:#fff;--chip:#ece9fb;color-scheme:light}
-:root[data-theme="dark"]{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;color-scheme:dark}
+:root{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;--danger:#e58b9b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#f7f6fc;--surf:#fff;--tx:#1c1a33;--mut:#6a6685;--bd:#dedaf1;--ac:#5b3df5;--act:#fff;--chip:#ece9fb;--danger:#b94b62;color-scheme:light}
+:root[data-theme="dark"]{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;--danger:#e58b9b;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
 h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
@@ -48,6 +48,9 @@ body.settings-page{overflow-x:hidden}
 .settings-bottom-actions button{width:100%;min-height:48px;font-weight:650}
 .signout-button{background:var(--ac);border-color:var(--ac);color:var(--act)}
 .delete-account-button{background:#b42336;color:#fff;border:1px solid #b42336}
+#deleteAccountBtn{background:transparent;color:var(--danger);border-color:transparent;font-weight:600;transition:background .18s ease,border-color .18s ease}
+#deleteAccountBtn:hover{background:color-mix(in srgb,var(--danger) 9%,transparent);border-color:color-mix(in srgb,var(--danger) 22%,transparent)}
+#deleteAccountBtn:focus-visible{outline:2px solid var(--danger);outline-offset:3px}
 .delete-dialog{padding:22px;max-width:440px}
 .delete-dialog h2{font-size:21px}
 .delete-dialog p{margin:12px 0}
