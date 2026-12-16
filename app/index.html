@@ -631,10 +631,12 @@ function renderList(){
  const k=q.trim().toLowerCase();
  let l=songs.filter(s=>(!fg||s.genre===fg)&&(!ft||tagsOf(s).includes(ft))&&(!k||[s.title,s.artist,s.genre,...tagsOf(s)].join(" ").toLowerCase().includes(k)));
  l.sort((a,b)=>sortBy==="added"?b.added-a.added:(a[sortBy]||"").localeCompare(b[sortBy]||"","fr",{sensitivity:"base"}));
- $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" onclick="pick('${s.id}')"><b>${esc(s.title)}</b><span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
+ $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b><span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
+ $("#list").querySelectorAll(".song[data-song-id]").forEach(node=>node.addEventListener("click",()=>pick(node.dataset.songId)));
  $("#count").textContent=songs.length?`${l.length} / ${songs.length} morceau${songs.length>1?"x":""}`:"";
 }
 function pick(id){selId=id;document.body.classList.add("det");$(".app").classList.add("has-selection");renderList();renderDetail()}
+function editCurrentSong(){if(selId)openForm(selId)}
 function back(){document.body.classList.remove("det");$(".app").classList.remove("has-selection");selId=null;renderList();renderDetail()}
 const cur=()=>songs.find(s=>s.id===selId);
 
@@ -645,15 +647,15 @@ function renderDetail(){
  let tab="";
  if(m==="text")tab=`<textarea class="tab" id="tabtxt" spellcheck="false" placeholder="e|-----0-----\nB|---1---1---\nG|-0-------0-\nD|-----------\nA|-----------\nE|-----------" oninput="typeTab(this.value)">${esc(s.tabText||"")}</textarea><div class="mut">Enregistrement automatique.</div>`;
  if(m==="img")tab=(s.tabImg?`<img class="tab" id="tabimg" alt="Tablature">`:`<p class="mut">Aucune image importée.</p>`)+`<div class="row sp"><input type="file" accept="image/*" onchange="setImg(this.files[0])">${s.tabImg?`<button onclick="rmImg()">Retirer l’image</button>`:""}</div>`;
- if(m==="url"){const sq=encodeURIComponent(`${s.title} ${s.artist} tab`);
-  tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${s.tabUrl?`<a href="${esc(s.tabUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
+ if(m==="url"){const sq=encodeURIComponent(`${s.title} ${s.artist} tab`),tabLink=safeHttpUrl(s.tabUrl);
+  tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${tabLink?`<a href="${esc(tabLink)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:s.tabUrl?'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>':""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
  const media=(s.media||[]).map((x,i)=>{
   let p="";
   if(x.blob)p=(x.blob.type||"").startsWith("video")?`<video controls data-i="${i}"></video>`:`<audio controls data-i="${i}"></audio>`;
-  else{const id=ytId(x.url);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)} ↗</a>`}
+  else{const safeUrl=safeHttpUrl(x.url),id=ytId(safeUrl);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:safeUrl?`<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl)} ↗</a>`:'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>'}
   return `<div class="media"><div class="head"><span><span class="chip g">${esc(x.kind)}</span> ${esc(x.name)}</span><button onclick="rmMedia(${i})">Supprimer</button></div>${p}</div>`}).join("");
  el.innerHTML=`<div class="card">
- <div class="head"><button class="back" onclick="back()">← Liste</button><span style="flex:1"></span><button onclick="openForm('${s.id}')">Modifier</button> <button id="del" onclick="delSong()" style="margin-left:6px">Supprimer</button></div>
+ <div class="head"><button class="back" onclick="back()">← Liste</button><span style="flex:1"></span><button onclick="editCurrentSong()">Modifier</button> <button id="del" onclick="delSong()" style="margin-left:6px">Supprimer</button></div>
  <h1>${esc(s.title)}</h1><div class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</div>
  <div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
  ${warn?`<p>⚠️ ${esc(warn)}</p>`:""}
@@ -668,14 +670,18 @@ function renderDetail(){
  if(m==="img"&&s.tabImg)$("#tabimg").src=URL.createObjectURL(s.tabImg);
  el.querySelectorAll("[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
 }
+function safeHttpUrl(value){
+ try{const url=new URL(String(value||""));return url.protocol==="http:"||url.protocol==="https:"?url.href:""}
+ catch{return ""}
+}
 function ytId(u){const m=String(u||"").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/);return m&&m[1]}
 function typeTab(v){const s=cur();s.tabText=v;clearTimeout(timer);timer=setTimeout(()=>persist(s),400)}
 function setMode(m){const s=cur();s.tabMode=m;persist(s);renderDetail()}
 function setImg(f){if(!f)return;const s=cur();s.tabImg=f;persist(s);renderDetail()}
 function rmImg(){const s=cur();if(s.tabImgPath)(s.deletedStoragePaths||=[]).push(s.tabImgPath);delete s.tabImg;delete s.tabImgPath;persist(s);renderDetail()}
-function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;s.tabUrl=u;persist(s);renderDetail()}
+function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;const safe=safeHttpUrl(u);if(u&&!safe){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}s.tabUrl=safe;warn="";persist(s);renderDetail()}
 function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:$("#mk").value,name:f.name,blob:f});persist(s);renderDetail()}
-function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});persist(s);renderDetail()}
+function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;u=safeHttpUrl(u);if(!u){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});warn="";persist(s);renderDetail()}
 function rmMedia(i){const s=cur(),m=s.media[i];if(m?.storagePath)(s.deletedStoragePaths||=[]).push(m.storagePath);s.media.splice(i,1);persist(s);renderDetail()}
 function delSong(){const b=$("#del");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer ?";b.className="pri";return}
  const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if((authUser||offlineUserId)&&db){txStore("deleted","readwrite",st=>st.put({id,deletedAt:Date.now()})).then(()=>syncAccountLibrary()).catch(e=>{warn="Suppression en attente de synchronisation.";renderDetail()})}back()}
