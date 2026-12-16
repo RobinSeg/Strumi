@@ -246,3 +246,25 @@ test("a concurrent cloud edit is detected without overwriting the remote version
   const calls = await page.evaluate(() => window.__STRUMI_RPC_CALLS__);
   expect(calls.some(call => call.name === "save_song_if_unchanged")).toBeTruthy();
 });
+
+
+test("imported external links cannot execute script URLs", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#left").getByRole("button", { name: "Sauvegarde" }).click();
+  await page.locator("#bkt").fill(JSON.stringify([{
+    id: '"><img src=x onerror=alert(1)>',
+    title: "Unsafe Link Song",
+    artist: "Test",
+    genre: "Rock",
+    tags: [],
+    tabMode: "url",
+    tabUrl: "javascript:alert(document.domain)",
+    media: [{ kind: "Lien", name: "Unsafe", url: "javascript:alert(document.domain)" }]
+  }]));
+  await page.getByRole("button", { name: "Importer" }).click();
+  await page.locator(".song").filter({ hasText: "Unsafe Link Song" }).click();
+  await expect(page.locator("#right")).toContainText("seuls les liens HTTP(S) sont autorisés");
+  await expect(page.locator('#right a[href^="javascript:"]')).toHaveCount(0);
+  await expect(page.locator("#right iframe")).toHaveCount(0);
+  await expect(page.locator(".song").filter({ hasText: "Unsafe Link Song" })).not.toHaveAttribute("onclick", /./);
+});
