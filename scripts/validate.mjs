@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 for (const file of [
   "index.html", "app/index.html", "manifest.webmanifest", "sw.js",
-  "supabase-config.js", "supabase/schema.sql", "playwright.config.js", "tests/app.spec.js",
+  "supabase-config.js", "supabase/schema.sql", "supabase/migrations/20261216000100_atomic_song_sync.sql", "playwright.config.js", "tests/app.spec.js",
   "icons/icon-192.png", "icons/icon-512.png"
 ]) {
   if (fs.existsSync(path.join(root, file))) pass(`required file: ${file}`);
@@ -47,6 +47,7 @@ const worker = read("sw.js");
 const schema = read("supabase/schema.sql");
 const config = read("supabase-config.js");
 const mergeFunction = read("supabase/functions/merge-account-data/index.ts");
+const migration = read("supabase/migrations/20261216000100_atomic_song_sync.sql");
 for (const [name, ok] of [
   ["mobile viewport", app.includes("viewport-fit=cover")],
   ["password recovery handler", app.includes('event==="PASSWORD_RECOVERY"') && app.includes("authUpdatePassword")],
@@ -63,7 +64,13 @@ for (const [name, ok] of [
   ["merge requires verified source and target sessions", mergeFunction.includes("admin.auth.getUser(sourceToken)") && mergeFunction.includes("admin.auth.getUser(targetToken)")],
   ["merge requires matching confirmed emails", mergeFunction.includes("targetEmail !== sourceEmail") && mergeFunction.includes("source.email_confirmed_at")],
   ["merge preserves source account data", mergeFunction.includes("Les lignes et les fichiers du compte source sont conservés")],
-  ["public-only Supabase key configuration", config.includes("STRUMI_SUPABASE_ANON_KEY") && !/service_role\\s*=\\s*["'][^"']+["']/i.test(config)]
+  ["public-only Supabase key configuration", config.includes("STRUMI_SUPABASE_ANON_KEY") && !/service_role\\s*=\\s*["'][^"']+["']/i.test(config)],
+  ["atomic compare-and-save SQL function", schema.includes("save_song_if_unchanged") && migration.includes("save_song_if_unchanged")],
+  ["client uses atomic cloud writes", app.includes('rpc("save_song_if_unchanged"') && app.includes("syncConflict")],
+  ["cloud song pagination", app.includes(".range(offset,offset+999)")],
+  ["versioned media uploads", app.includes("tab-image-"+'"+uid()') && app.includes('"media-"+uid()')],
+  ["blocked local database deletion is reported", app.includes('request.onblocked=()=>reject(new Error("La base locale est encore utilisée') && app.includes("strumi-pending-local-delete")],
+  ["Playwright covers cloud pagination and conflicts", read("tests/app.spec.js").includes("pagination loads every cloud song") && read("tests/app.spec.js").includes("concurrent cloud edit is detected")]
 ]) {
   if (ok) pass(name); else fail(name, "expected implementation marker is missing");
 }
