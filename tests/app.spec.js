@@ -12,9 +12,10 @@ const AUTH_STUB = `
   function queryBuilder() {
     let rangeStart = 0;
     let rangeEnd = 999;
+    let selectedId = null;
     const builder = {
       select() { return builder; },
-      eq() { return builder; },
+      eq(column, value) { if (column === "id") selectedId = value; return builder; },
       order() { return builder; },
       range(from, to) {
         rangeStart = from;
@@ -22,7 +23,11 @@ const AUTH_STUB = `
         window.__STRUMI_SELECT_RANGES__.push([from, to]);
         return builder;
       },
-      maybeSingle() { return Promise.resolve({ data: window.__STRUMI_TEST_REMOTE_ROW__ || null, error: null }); },
+      maybeSingle() {
+        const remote = window.__STRUMI_TEST_REMOTE_ROW__;
+        const data = remote ? { ...remote, id: selectedId, data: { ...(remote.data || {}), id: selectedId } } : null;
+        return Promise.resolve({ data, error: null });
+      },
       single() { return Promise.resolve({ data: { updated_at: new Date().toISOString() }, error: null }); },
       then(resolve, reject) {
         const rows = window.__STRUMI_TEST_ROWS__ || [];
@@ -277,4 +282,25 @@ test("imported external links cannot execute script URLs", async ({ page }) => {
   await expect(page.locator('#right a[href^="javascript:"]')).toHaveCount(0);
   await expect(page.locator("#right iframe")).toHaveCount(0);
   await expect(page.locator(".song").filter({ hasText: "Unsafe Link Song" })).not.toHaveAttribute("onclick", /./);
+});
+
+
+test("a user can explicitly choose the cloud version after a sync conflict", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__STRUMI_TEST_RPC_RESULT__ = [{ saved: false, updated_at: null }];
+    window.__STRUMI_TEST_REMOTE_ROW__ = {
+      data: { title: "Remote Version", artist: "Cloud Artist", genre: "Jazz", tags: [], media: [] },
+      updated_at: "2026-12-16T02:10:00.000Z"
+    };
+  });
+  await openApp(page);
+  await addSong(page, { title: "Local Draft" });
+  if ((page.viewportSize()?.width || 1280) > 760) {
+    await page.locator(".song").filter({ hasText: "Local Draft" }).click();
+  }
+  await expect(page.getByRole("button", { name: "Utiliser la version cloud" })).toBeVisible();
+  await page.getByRole("button", { name: "Utiliser la version cloud" }).click();
+  await expect(page.locator("#right")).toContainText("Remote Version");
+  await expect(page.locator(".song").filter({ hasText: "Remote Version" })).toBeVisible();
+  await expect(page.locator(".song").filter({ hasText: "Local Draft" })).toHaveCount(0);
 });
