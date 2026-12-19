@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Strumi</title>
-<meta name="claude:search" content="Application de répertoire de guitare : on recense les morceaux appris avec titre, artiste, genre et tags personnalisés, on les trie et filtre, puis on affiche la tablature (texte, image importée ou lien) et on écoute un mp3/mp4 ou une vidéo YouTube. Ressemble à une bibliothèque musicale personnelle ou un carnet de tablatures.">
+<meta name="claude:search" content="Application de répertoire de guitare : on recense les morceaux appris avec titre, artiste, genre et tags personnalisés, on les trie et filtre, puis on affiche la tablature (texte, image importée ou lien) et on retrouve les morceaux sur YouTube ou YouTube Music.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#5b3df5">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -732,9 +732,7 @@ function renderDetail(){
  <h2 class="sp">Tablature</h2>
  <div class="seg"><button class="${m==="text"?"on":""}" onclick="setMode('text')">Écrire</button><button class="${m==="img"?"on":""}" onclick="setMode('img')">Image</button><button class="${m==="url"?"on":""}" onclick="setMode('url')">Lien web</button></div>
  ${tab}
- <h2 class="sp">Enregistrements audio</h2>
- ${media||'<p class="mut">Aucun enregistrement audio personnel pour le moment.</p>'}
- <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*" data-song-id="${esc(s.id)}" onchange="addFile(this,this.dataset.songId)"></div></div>
+ ${media?'<h2 class="sp">Médias déjà associés</h2>'+media:''}
  <h2 class="sp">Retrouver ce morceau</h2>
  <div class="row">
   <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🔎 Rechercher sur YouTube ↗</a>
@@ -772,33 +770,10 @@ function setMode(m){const s=cur();s.tabMode=m;persist(s);renderDetail()}
 function setImg(f){if(!f)return;const s=cur();s.tabImg=f;s.tabImgCloudSynced=false;persist(s);renderDetail()}
 function rmImg(){const s=cur();if(s.tabImgPath)(s.deletedStoragePaths||=[]).push(s.tabImgPath);delete s.tabImg;delete s.tabImgPath;delete s.tabImgCloudSynced;persist(s);renderDetail()}
 function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;const safe=safeHttpUrl(u);if(u&&!safe){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}s.tabUrl=safe;warn="";persist(s);renderDetail()}
-async function addFile(input,songId){
- const f=input instanceof File?input:input?.files?.[0];
- if(!f)return;
- const id=songId||input?.dataset?.songId;
- const kind=$("#mk")?.value||"Original";
- const videoFile=(f.type||"").startsWith("video")||/\.(mp4|m4v|mov|webm|avi|mkv)$/i.test(f.name||"");
- if(videoFile){warn="L’ajout de fichiers vidéo est temporairement suspendu. Les fichiers audio restent disponibles.";renderDetail();return}
- const s=songs.find(item=>String(item.id)===String(id))||cur();
- if(!s){warn="Impossible de retrouver le morceau sélectionné. Rouvre sa fiche puis réessaie.";renderList();renderDetail();return}
- selId=s.id;document.body.classList.add("det");$(".app").classList.add("has-selection");
- const mediaItem={kind,name:f.name,blob:f};
- try{
-  if(!db)throw new Error("Le stockage local du navigateur n'est pas disponible.");
-  warn="Enregistrement de "+f.name+" sur cet appareil…";
-  (s.media=s.media||[]).push(mediaItem);
-  s.updatedAt=Date.now();if(authUser||offlineUserId)s.syncPending=true;
-  await tx("readwrite",st=>st.put(s));
-  warn=authUser?"Vidéo enregistrée sur cet appareil. Synchronisation vers Supabase…":"Fichier enregistré sur cet appareil.";
-  renderList();renderDetail();
-  if(authUser&&!syncing)queueCloudSong(s);
- }catch(error){
-  if(s.media)s.media=s.media.filter(item=>item!==mediaItem);
-  warn="Ajout impossible : "+(error?.message||error?.name||"échec de l'enregistrement local")+
-   (f.size? " ("+(f.size/1024/1024).toFixed(1)+" Mo)":"");
-  console.error("Strumi: échec de l'ajout du média",error);
-  renderList();renderDetail();
- }
+async function addFile(input){
+ if(input)input.value="";
+ warn="L’ajout de fichiers audio et vidéo personnels n’est plus disponible.";
+ renderDetail();
 }
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;u=safeHttpUrl(u);if(!u){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});warn="";persist(s);renderDetail()}
 async function rmMedia(i){
