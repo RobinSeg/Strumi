@@ -191,8 +191,13 @@ test("opens the navigation drawer and the settings page", async ({ page }) => {
   await expect(page.locator(".app")).toBeHidden();
   await expect(page.locator("#identitySettings summary")).toContainText("Méthodes de connexion");
   await expect(page.locator("#accountMergeSettings summary")).toContainText("Récupérer une ancienne bibliothèque");
-  await expect(page.locator("#authSignOut")).toBeVisible();
+  await expect(page.locator("#authSignOut")).toHaveCount(0);
   await expect(page.locator("#deleteAccountBtn")).toBeVisible();
+  await page.getByRole("button", { name: "Ouvrir le menu du compte" }).click();
+  await expect(page.locator("#accountMenu")).toBeVisible();
+  await expect(page.locator("#accountMenu")).toContainText("Gérer le compte");
+  await expect(page.locator("#accountMenu")).toContainText("Changer de compte");
+  await expect(page.locator("#accountMenu")).toContainText("Se déconnecter");
 });
 
 test("mobile layout switches between repertoire and song details", async ({ page }) => {
