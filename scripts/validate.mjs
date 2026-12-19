@@ -77,7 +77,7 @@ for (const [name, ok] of [
   ["song identifiers are not interpolated into inline JavaScript", app.includes('data-song-id="${esc(s.id)}"') && !app.includes('onclick="pick(\'${s.id}\')') && app.includes('onclick="editCurrentSong()"')],
   ["conflicts offer explicit local or cloud comparison and resolution", app.includes("resolveSongConflict(choice)") && app.includes("renderConflictVersion") && app.includes("Version locale") && app.includes("Version cloud") && app.includes("Cet appareil") && app.includes("Autre appareil") && app.includes("Garder ma version") && app.includes("Utiliser la version cloud") && app.includes("Conflit à résoudre")],
   ["local secret files are ignored", gitignore.includes(".env") && gitignore.includes("supabase/.temp/")],
-  ["unchanged media is not uploaded repeatedly", app.includes("cloudBlobSynced") && read("tests/app.spec.js").includes("does not reupload unchanged media")],
+  ["personal media upload UI is absent and YouTube search remains covered", !app.includes('id="mf"') && read("tests/app.spec.js").includes("personal media uploads are absent and YouTube search remains available")],
   ["Playwright covers cloud pagination, conflict resolution and unsafe links", read("tests/app.spec.js").includes("pagination loads every cloud song") && read("tests/app.spec.js").includes("concurrent cloud edit is detected") && read("tests/app.spec.js").includes("imported external links cannot execute script URLs") && read("tests/app.spec.js").includes("explicitly choose the cloud version")]
 ]) {
   if (ok) pass(name); else fail(name, "expected implementation marker is missing");
