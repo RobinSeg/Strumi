@@ -732,10 +732,10 @@ function renderDetail(){
  <h2 class="sp">Tablature</h2>
  <div class="seg"><button class="${m==="text"?"on":""}" onclick="setMode('text')">Écrire</button><button class="${m==="img"?"on":""}" onclick="setMode('img')">Image</button><button class="${m==="url"?"on":""}" onclick="setMode('url')">Lien web</button></div>
  ${tab}
- <h2 class="sp">Audio / vidéo</h2>
+ <h2 class="sp">Enregistrements audio</h2>
  ${media||'<p class="mut">Rien d’ajouté pour l’instant.</p>'}
- <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*,video/*" data-song-id="${esc(s.id)}" onchange="addFile(this,this.dataset.songId)"></div>
- <div class="row sp" style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🔎 Trouver sur YouTube ↗</a><a href="https://music.youtube.com/search?q=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🎵 YouTube Music ↗</a></div><p class="mut" style="margin:6px 0">Copie le lien de la vidéo trouvée, puis colle-le ici :</p><div class="row"><input id="mu" placeholder="Lien YouTube (ou autre)"><button onclick="pasteUrl()" style="flex:0 0 auto">📋 Coller</button><button onclick="addUrl()" style="flex:0 0 auto">Ajouter</button></div></div>
+ <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*" data-song-id="${esc(s.id)}" onchange="addFile(this,this.dataset.songId)"></div>
+ <p class="mut" style="margin:6px 0">L’ajout de fichiers vidéo est temporairement suspendu. Les vidéos déjà présentes restent accessibles. Tu peux toujours ajouter un enregistrement audio.</p></div>
  </div>`;
  if(m==="img"&&s.tabImg)$("#tabimg").src=URL.createObjectURL(s.tabImg);
  el.querySelectorAll("audio[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
@@ -773,6 +773,8 @@ async function addFile(input,songId){
  if(!f)return;
  const id=songId||input?.dataset?.songId;
  const kind=$("#mk")?.value||"Original";
+ const videoFile=(f.type||"").startsWith("video")||/\.(mp4|m4v|mov|webm|avi|mkv)$/i.test(f.name||"");
+ if(videoFile){warn="L’ajout de fichiers vidéo est temporairement suspendu. Les fichiers audio restent disponibles.";renderDetail();return}
  const s=songs.find(item=>String(item.id)===String(id))||cur();
  if(!s){warn="Impossible de retrouver le morceau sélectionné. Rouvre sa fiche puis réessaie.";renderList();renderDetail();return}
  selId=s.id;document.body.classList.add("det");$(".app").classList.add("has-selection");
