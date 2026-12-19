@@ -21,7 +21,14 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
 .topbar #menuBtn{width:42px;height:42px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
 .topbar #menuBtn[hidden]{display:none}
 .account-menu-wrap{position:relative;justify-self:end}
-.account-menu-trigger{min-height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;font-weight:650;cursor:pointer}
+.account-menu-trigger{min-height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;font-weight:650;cursor:pointer;display:flex;align-items:center;gap:8px}
+.account-menu-trigger img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.profile-dialog{padding:22px;width:min(460px,calc(100vw - 28px));max-height:88dvh;overflow:auto}
+.profile-dialog h2{font-size:21px;margin:0 0 5px}
+.profile-avatar-preview{width:88px;height:88px;border-radius:50%;object-fit:cover;background:var(--chip);border:1px solid var(--bd);display:block;margin:14px auto 8px}
+.profile-avatar-fallback{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:var(--chip);border:1px solid var(--bd);font-size:30px;font-weight:700;margin:14px auto 8px}
+.profile-dialog .row{margin-top:16px}
+.profile-dialog .row button{min-height:44px}
 .account-menu[hidden]{display:none}
 .account-menu{position:absolute;z-index:45;right:0;top:calc(100% + 9px);width:min(260px,calc(100vw - 24px));padding:8px;background:var(--surf);border:1px solid var(--bd);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.24)}
 .account-menu-identity{padding:9px 10px 11px;color:var(--mut);font-size:12px;overflow-wrap:anywhere;border-bottom:1px solid var(--bd);margin-bottom:5px}
@@ -136,7 +143,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 </style>
 </head>
 <body class="auth-pending auth-required">
-<header class="topbar"><button id="menuBtn" aria-label="Ouvrir le menu" title="Menu" aria-expanded="false" onclick="toggleSideMenu()"><span class="hamburger" aria-hidden="true"><i></i><i></i><i></i></span></button><h1>🎸 Strumi</h1><div class="account-menu-wrap"><button id="accountMenuBtn" class="account-menu-trigger" aria-label="Ouvrir le menu du compte" aria-haspopup="true" aria-expanded="false" onclick="toggleAccountMenu()">Compte ▾</button><div id="accountMenu" class="account-menu" role="menu" hidden><div id="accountMenuIdentity" class="account-menu-identity"></div><button class="account-menu-item" role="menuitem" onclick="closeAccountMenu();openAccountSettings()">Gérer le compte</button><button class="account-menu-item" role="menuitem" onclick="switchLoginAccount()">Changer de compte</button><button class="account-menu-item account-menu-logout" role="menuitem" onclick="closeAccountMenu();authSignOut()">Se déconnecter</button></div></div></header>
+<header class="topbar"><button id="menuBtn" aria-label="Ouvrir le menu" title="Menu" aria-expanded="false" onclick="toggleSideMenu()"><span class="hamburger" aria-hidden="true"><i></i><i></i><i></i></span></button><h1>🎸 Strumi</h1><div class="account-menu-wrap"><button id="accountMenuBtn" class="account-menu-trigger" aria-label="Ouvrir le menu du compte" aria-haspopup="true" aria-expanded="false" onclick="toggleAccountMenu()">Compte ▾</button><div id="accountMenu" class="account-menu" role="menu" hidden><div id="accountMenuIdentity" class="account-menu-identity"></div><button class="account-menu-item" role="menuitem" onclick="openProfileDialog()">Gérer le compte</button><button class="account-menu-item" role="menuitem" onclick="switchLoginAccount()">Changer de compte</button><button class="account-menu-item account-menu-logout" role="menuitem" onclick="closeAccountMenu();authSignOut()">Se déconnecter</button></div></div></header>
 <div id="menuBackdrop" class="menu-backdrop" onclick="closeSideMenu()" hidden></div>
 <aside id="sideMenu" class="side-menu" aria-label="Navigation principale" aria-hidden="true">
  <div class="side-menu-head"><strong>Menu</strong><button class="menu-close" aria-label="Fermer le menu" onclick="closeSideMenu()">×</button></div>
@@ -208,6 +215,20 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
   <button id="deleteAccountBtn" class="delete-account-button" onclick="openDeleteAccountDialog()">Supprimer le compte</button>
  </div>
 </main>
+<dialog id="profileDlg" class="profile-dialog">
+ <h2>Gérer mon compte</h2>
+ <p class="mut">Personnalise ton profil Strumi.</p>
+ <div id="profileAvatarPreview" class="profile-avatar-fallback" aria-label="Aperçu de la photo de profil">?</div>
+ <label for="profileAvatarInput">Photo de profil</label>
+ <input id="profileAvatarInput" type="file" accept="image/*">
+ <button type="button" id="removeProfileAvatarBtn" class="sp" onclick="removeProfileAvatar()">Retirer la photo</button>
+ <label for="profileNickname">Pseudo</label>
+ <input id="profileNickname" type="text" maxlength="40" autocomplete="nickname" placeholder="Ton pseudo">
+ <label for="profileEmail">Adresse e-mail</label>
+ <input id="profileEmail" type="email" readonly>
+ <p id="profileStatus" class="auth-note" aria-live="polite"></p>
+ <div class="row"><button type="button" onclick="closeProfileDialog()">Annuler</button><button type="button" class="pri" id="saveProfileBtn" onclick="saveProfile()">Enregistrer</button></div>
+</dialog>
 <dialog id="deleteAccountDlg" class="delete-dialog">
  <h2>Supprimer mon compte</h2>
  <p>Cette action est définitive. Ton compte Strumi, tes morceaux, tes tablatures et tes fichiers média stockés dans Strumi seront supprimés.</p>
@@ -262,6 +283,53 @@ function goToSettings(){closeSideMenu();openAccountSettings()}
 document.addEventListener("keydown",event=>{if(event.key==="Escape"){if($("#sideMenu").classList.contains("open"))closeSideMenu();closeAccountMenu()}});
 function openAuth(){if(!authUser)return;openAccountSettings()}
 function openAccountSettings(){if(!authUser)return;$("#settingsAccountStatus").textContent="Connecté avec "+(authUser.email||"Google");$(".app").hidden=true;$("#accountSettingsPage").hidden=false;window.scrollTo({top:0,behavior:"smooth"});refreshIdentitySettings()}
+function openProfileDialog(){
+ if(!authUser||!supabaseClient)return;
+ closeAccountMenu();pendingAvatarData=null;removeAvatarRequested=false;
+ const meta=authUser.user_metadata||{};
+ $("#profileNickname").value=meta.display_name||meta.nickname||"";
+ $("#profileEmail").value=authUser.email||"";
+ $("#profileAvatarInput").value="";$("#profileStatus").textContent="";
+ renderProfileAvatar(meta.avatar_data_url||"");
+ $("#removeProfileAvatarBtn").hidden=!meta.avatar_data_url;
+ $("#profileDlg").showModal();
+}
+function renderProfileAvatar(src){
+ const el=$("#profileAvatarPreview");
+ if(src){el.outerHTML='<img id="profileAvatarPreview" class="profile-avatar-preview" alt="Aperçu de la photo de profil" src="'+esc(src)+'">';}
+ else{el.outerHTML='<div id="profileAvatarPreview" class="profile-avatar-fallback" aria-label="Aperçu de la photo de profil">'+esc((($("#profileNickname").value.trim()[0]||authUser?.email?.[0]||"?").toUpperCase()))+'</div>';}
+}
+function closeProfileDialog(){$("#profileDlg").close()}
+let pendingAvatarData=null,removeAvatarRequested=false;
+$("#profileAvatarInput").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ if(!file.type.startsWith("image/")){$("#profileStatus").textContent="Choisis un fichier image.";return}
+ if(file.size>8*1024*1024){$("#profileStatus").textContent="L’image doit faire 8 Mo maximum.";event.target.value="";return}
+ try{
+  const bitmap=await createImageBitmap(file),canvas=document.createElement("canvas"),scale=Math.min(1,256/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  pendingAvatarData=canvas.toDataURL("image/jpeg",.78);removeAvatarRequested=false;renderProfileAvatar(pendingAvatarData);$("#removeProfileAvatarBtn").hidden=false;$("#profileStatus").textContent="Aperçu prêt. Enregistre pour appliquer la photo.";
+ }catch(error){$("#profileStatus").textContent="Impossible de lire cette image."}
+});
+function removeProfileAvatar(){pendingAvatarData=null;removeAvatarRequested=true;renderProfileAvatar("");$("#removeProfileAvatarBtn").hidden=true;$("#profileStatus").textContent="La photo sera retirée après enregistrement."}
+async function saveProfile(){
+ if(!authUser||!supabaseClient)return;
+ const nickname=$("#profileNickname").value.trim();
+ const btn=$("#saveProfileBtn");btn.disabled=true;$("#profileStatus").textContent="Enregistrement…";
+ try{
+  const data={...(authUser.user_metadata||{}),display_name:nickname};
+  if(pendingAvatarData)data.avatar_data_url=pendingAvatarData;
+  if(removeAvatarRequested)delete data.avatar_data_url;
+  const {data:result,error}=await supabaseClient.auth.updateUser({data});
+  if(error)throw error;
+  authUser=result.user||authUser;updateAuthUI(authUser);
+  pendingAvatarData=null;removeAvatarRequested=false;
+  $("#profileStatus").textContent="Profil enregistré.";
+  setTimeout(()=>{if($("#profileDlg").open)$("#profileDlg").close()},500);
+ }catch(error){$("#profileStatus").textContent="Enregistrement impossible : "+(error.message||"erreur inconnue")}
+ finally{btn.disabled=false}
+}
 function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
 function authFeedback(message){$("#authMessage").textContent=message}
 function updateAuthUI(user){
@@ -272,6 +340,9 @@ function updateAuthUI(user){
  $("#menuBtn").hidden=!user;
  $("#accountMenuBtn").hidden=!user;
  $("#accountMenuIdentity").textContent=user?.email||"Compte connecté";
+ const displayName=user?.user_metadata?.display_name||user?.user_metadata?.nickname||"";
+ const avatar=user?.user_metadata?.avatar_data_url||"";
+ $("#accountMenuBtn").innerHTML=avatar?'<img src="'+esc(avatar)+'" alt=""> <span>'+esc(displayName||"Profil")+'</span> ▾':(displayName?esc(displayName):"Compte")+" ▾";
  if(!user)closeAccountMenu();
  $("#migrateBtn").hidden=!user;
  $("#identitySettings").hidden=!user;
