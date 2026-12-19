@@ -505,11 +505,9 @@ async function cloudRestore(data){
   const {data:file,error}=await supabaseClient.storage.from("song-media").download(song.tabImgPath);
   if(error)throw error;if(file){song.tabImg=file;song.tabImgCloudSynced=true}
  }
- song.media=(song.media||[]).map(m=>({...m}));
- for(const m of song.media)if(m.storagePath){
-  const {data:file,error}=await supabaseClient.storage.from("song-media").download(m.storagePath);
-  if(error)throw error;if(file){m.blob=file;m.cloudBlobSynced=true}
- }
+ // Les médias sont chargés à la demande : ne jamais télécharger les vidéos
+ // pendant l'ouverture de la bibliothèque (elles peuvent peser plusieurs centaines de Mo).
+ song.media=(song.media||[]).map(m=>({...m,cloudBlobSynced:!!m.storagePath}));
  return song;
 }
 async function pushCloudSong(song){
@@ -720,7 +718,8 @@ function renderDetail(){
   tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${tabLink?`<a href="${esc(tabLink)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:s.tabUrl?'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>':""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
  const media=(s.media||[]).map((x,i)=>{
   let p="";
-  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<button type="button" data-video-preview="${i}">Lire la vidéo</button><div data-video-container="${i}"></div>`:`<audio controls preload="metadata" data-i="${i}"></audio>`;
+  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<button type="button" data-video-preview="${i}">Lire la vidéo</button><div data-video-container="${i}"></div>`:`<audio controls preload="none" data-i="${i}"></audio>`;
+  else if(x.storagePath)p=`<button type="button" data-cloud-media-preview="${i}">${(x.name||"").match(/\\.(mp3|wav|m4a|aac|ogg)$/i)?"Lire l'audio":"Lire la vidéo"}</button><div data-video-container="${i}"></div>`;
   else{const safeUrl=safeHttpUrl(x.url),id=ytId(safeUrl);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:safeUrl?`<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl)} ↗</a>`:'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>'}
   return `<div class="media"><div class="head"><span><span class="chip g">${esc(x.kind)}</span> ${esc(x.name)}</span><button onclick="rmMedia(${i})">Supprimer</button></div>${p}</div>`}).join("");
  el.innerHTML=`<div class="card">
@@ -739,12 +738,24 @@ function renderDetail(){
  </div>`;
  if(m==="img"&&s.tabImg)$("#tabimg").src=URL.createObjectURL(s.tabImg);
  el.querySelectorAll("audio[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
- el.querySelectorAll("[data-video-preview]").forEach(button=>button.addEventListener("click",()=>{
-  const index=Number(button.dataset.videoPreview),item=s.media[index],container=el.querySelector('[data-video-container="'+index+'"]');
-  if(!item?.blob||!container)return;
-  const player=document.createElement("video");player.controls=true;player.preload="metadata";player.playsInline=true;player.style.width="100%";player.style.borderRadius="8px";
-  player.src=URL.createObjectURL(item.blob);container.replaceChildren(player);button.remove();
- }));
+ const mountMediaPlayer=(index,button)=>{
+  const item=s.media[index],container=el.querySelector('[data-video-container="'+index+'"]');
+  if(!item||!container)return;
+  const isVideo=(item.blob?.type||"").startsWith("video")||/\\.(mp4|webm|mov|m4v)$/i.test(item.name||"");
+  const player=document.createElement(isVideo?"video":"audio");player.controls=true;player.preload="metadata";player.playsInline=true;player.style.width="100%";player.style.borderRadius="8px";
+  if(item.blob)player.src=URL.createObjectURL(item.blob);
+  else if(item.storagePath){
+   button.disabled=true;button.textContent="Préparation du média…";
+   supabaseClient.storage.from("song-media").createSignedUrl(item.storagePath,3600).then(({data,error})=>{
+    if(error)throw error;if(!data?.signedUrl)throw new Error("Lien de lecture indisponible.");
+    player.src=data.signedUrl;container.replaceChildren(player);button.remove();
+   }).catch(error=>{button.disabled=false;button.textContent="Réessayer la lecture";warn="Lecture impossible : "+(error.message||"erreur");renderDetail()});
+   return;
+  }else return;
+  container.replaceChildren(player);button.remove();
+ };
+ el.querySelectorAll("[data-video-preview]").forEach(button=>button.addEventListener("click",()=>mountMediaPlayer(Number(button.dataset.videoPreview),button)));
+ el.querySelectorAll("[data-cloud-media-preview]").forEach(button=>button.addEventListener("click",()=>mountMediaPlayer(Number(button.dataset.cloudMediaPreview),button)));
 }
 function safeHttpUrl(value){
  try{const url=new URL(String(value||""));return url.protocol==="http:"||url.protocol==="https:"?url.href:""}
@@ -783,7 +794,24 @@ async function addFile(input,songId){
  }
 }
 function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;u=safeHttpUrl(u);if(!u){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});warn="";persist(s);renderDetail()}
-function rmMedia(i){const s=cur(),m=s.media[i];if(m?.storagePath)(s.deletedStoragePaths||=[]).push(m.storagePath);s.media.splice(i,1);persist(s);renderDetail()}
+async function rmMedia(i){
+ const s=cur();if(!s||!s.media?.[i])return;
+ const button=$("#right .media:nth-of-type("+(i+1)+") button");
+ if(button)button.disabled=true;
+ const [removed]=s.media.splice(i,1);
+ if(removed?.storagePath)(s.deletedStoragePaths||=[]).push(removed.storagePath);
+ s.updatedAt=Date.now();if(authUser||offlineUserId)s.syncPending=true;
+ try{
+  await tx("readwrite",st=>st.put(s));
+  warn="Média supprimé de la fiche.";
+  renderDetail();
+  if(authUser&&!syncing)queueCloudSong(s);
+ }catch(error){
+  s.media.splice(i,0,removed);
+  warn="Suppression impossible : "+(error.message||"erreur de stockage");
+  renderDetail();
+ }
+}
 function delSong(){const b=$("#del");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer ?";b.className="pri";return}
  const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if((authUser||offlineUserId)&&db){txStore("deleted","readwrite",st=>st.put({id,deletedAt:Date.now()})).then(()=>syncAccountLibrary()).catch(e=>{warn="Suppression en attente de synchronisation.";renderDetail()})}back()}
 
