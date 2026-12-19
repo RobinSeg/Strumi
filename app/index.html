@@ -733,9 +733,13 @@ function renderDetail(){
  <div class="seg"><button class="${m==="text"?"on":""}" onclick="setMode('text')">Écrire</button><button class="${m==="img"?"on":""}" onclick="setMode('img')">Image</button><button class="${m==="url"?"on":""}" onclick="setMode('url')">Lien web</button></div>
  ${tab}
  <h2 class="sp">Enregistrements audio</h2>
- ${media||'<p class="mut">Rien d’ajouté pour l’instant.</p>'}
- <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*" data-song-id="${esc(s.id)}" onchange="addFile(this,this.dataset.songId)"></div>
- <p class="mut" style="margin:6px 0">L’ajout de fichiers vidéo est temporairement suspendu. Les vidéos déjà présentes restent accessibles. Tu peux toujours ajouter un enregistrement audio.</p></div>
+ ${media||'<p class="mut">Aucun enregistrement audio personnel pour le moment.</p>'}
+ <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*" data-song-id="${esc(s.id)}" onchange="addFile(this,this.dataset.songId)"></div></div>
+ <h2 class="sp">Retrouver ce morceau</h2>
+ <div class="row">
+  <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🔎 Rechercher sur YouTube ↗</a>
+  <a href="https://music.youtube.com/search?q=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🎵 Rechercher sur YouTube Music ↗</a>
+ </div>
  </div>`;
  if(m==="img"&&s.tabImg)$("#tabimg").src=URL.createObjectURL(s.tabImg);
  el.querySelectorAll("audio[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
