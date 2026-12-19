@@ -21,8 +21,11 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
 .topbar #menuBtn{width:42px;height:42px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
 .topbar #menuBtn[hidden]{display:none}
 .account-menu-wrap{position:relative;justify-self:end}
-.account-menu-trigger{min-height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;font-weight:650;cursor:pointer;display:flex;align-items:center;gap:8px}
-.account-menu-trigger img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.account-menu-trigger{width:46px;height:50px;min-height:50px;padding:3px;border:0;background:transparent;color:var(--tx);cursor:pointer;display:grid;place-items:center}
+.account-pick{width:40px;height:46px;display:grid;place-items:center;overflow:hidden;clip-path:path("M20 45 C16 42 3 24 2 13 C1 5 8 1 20 1 C32 1 39 5 38 13 C37 24 24 42 20 45 Z");background:var(--bd)}
+.account-pick img{width:100%;height:100%;object-fit:cover}
+.account-pick-fallback{width:100%;height:100%;display:grid;place-items:center;background:var(--chip);font-size:17px;font-weight:750;color:var(--tx)}
+.account-menu-trigger:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:10px}
 .profile-dialog{padding:22px;width:min(460px,calc(100vw - 28px));max-height:88dvh;overflow:auto}
 .profile-dialog h2{font-size:21px;margin:0 0 5px}
 .profile-avatar-preview{width:88px;height:88px;border-radius:50%;object-fit:cover;background:var(--chip);border:1px solid var(--bd);display:block;margin:14px auto 8px}
@@ -342,7 +345,8 @@ function updateAuthUI(user){
  $("#accountMenuIdentity").textContent=user?.email||"Compte connecté";
  const displayName=user?.user_metadata?.display_name||user?.user_metadata?.nickname||"";
  const avatar=user?.user_metadata?.avatar_data_url||"";
- $("#accountMenuBtn").innerHTML=avatar?'<img src="'+esc(avatar)+'" alt=""> <span>'+esc(displayName||"Profil")+'</span> ▾':(displayName?esc(displayName):"Compte")+" ▾";
+ $("#accountMenuBtn").innerHTML='<span class="account-pick" aria-hidden="true">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':'<span class="account-pick-fallback">'+esc((displayName[0]||user?.email?.[0]||"♪").toUpperCase())+'</span>')+'</span>';
+ $("#accountMenuBtn").title=displayName||user?.email||"Compte";
  if(!user)closeAccountMenu();
  $("#migrateBtn").hidden=!user;
  $("#identitySettings").hidden=!user;
