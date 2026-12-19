@@ -184,7 +184,7 @@ test("exports a JSON backup", async ({ page }, testInfo) => {
 
 test("opens the navigation drawer and the settings page", async ({ page }) => {
   await openApp(page);
-  await page.getByRole("button", { name: "Ouvrir le menu" }).click();
+  await page.locator("#menuBtn").click();
   await expect(page.locator("#sideMenu")).toHaveClass(/open/);
   await page.getByRole("button", { name: /Paramètres/ }).click();
   await expect(page.locator("#accountSettingsPage")).toBeVisible();
