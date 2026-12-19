@@ -230,7 +230,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
  <button type="button" id="profileAvatarPreview" class="profile-avatar-picker" aria-label="Changer la photo de profil" title="Changer la photo de profil"><span class="profile-avatar-picker-fallback">?</span><span class="profile-avatar-picker-plus" aria-hidden="true">＋</span></button>
  <input id="profileAvatarInput" type="file" accept="image/*" hidden>
  <label for="profileNickname">Pseudo</label>
- <input id="profileNickname" type="text" maxlength="40" autocomplete="nickname" placeholder="Ton pseudo">
+ <input id="profileNickname" type="text" minlength="3" maxlength="50" required autocomplete="nickname" placeholder="Ton pseudo">
  <label for="profileEmail">Adresse e-mail</label>
  <input id="profileEmail" type="email" readonly>
  <p id="profileStatus" class="auth-note" aria-live="polite"></p>
@@ -322,6 +322,7 @@ $("#profileAvatarInput").addEventListener("change",async event=>{
 async function saveProfile(){
  if(!authUser||!supabaseClient)return;
  const nickname=$("#profileNickname").value.trim();
+ if(nickname.length<3||nickname.length>50){$("#profileStatus").textContent="Le pseudo doit contenir entre 3 et 50 caractères.";$("#profileNickname").focus();return}
  const btn=$("#saveProfileBtn");btn.disabled=true;$("#profileStatus").textContent="Enregistrement…";
  try{
   const data={...(authUser.user_metadata||{}),display_name:nickname};
