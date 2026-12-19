@@ -672,7 +672,8 @@ async function init(){
  try{db=await openDB(authUser?"repertoire-guitare-"+authUser.id:offlineUserId?"repertoire-guitare-"+offlineUserId:"repertoire-guitare");songs=await tx("readonly",st=>st.getAll())||[]}
  catch(e){db=null;warn="Le stockage du navigateur est indisponible : les données seront perdues à la fermeture."}
  renderList();renderDetail();
- if(authUser)await syncAccountLibrary();
+ // Afficher immédiatement la bibliothèque. La synchronisation cloud continue en arrière-plan.
+ if(authUser)syncAccountLibrary();
 }
 const tagsOf=s=>s.tags||[];
 function renderList(){
