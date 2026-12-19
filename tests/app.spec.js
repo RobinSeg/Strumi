@@ -321,23 +321,15 @@ test("a user can explicitly choose the cloud version after a sync conflict", asy
 });
 
 
-test("editing song details does not reupload unchanged media", async ({ page }) => {
+test("personal media uploads are absent and YouTube search remains available", async ({ page }) => {
   await openApp(page);
-  await addSong(page, { title: "Media Upload Song" });
-  await expect.poll(() => page.evaluate(() => window.__STRUMI_RPC_CALLS__.length)).toBe(1);
-  await page.locator("#mf").setInputFiles({
-    name: "demo.mp3",
-    mimeType: "audio/mpeg",
-    buffer: Buffer.from("fake audio content")
-  });
-  await expect.poll(() => page.evaluate(() => window.__STRUMI_UPLOADS__.length)).toBe(1);
-  await expect.poll(() => page.evaluate(() => window.__STRUMI_RPC_CALLS__.length)).toBe(2);
-  await page.getByRole("button", { name: "Modifier" }).click();
-  await page.locator("#f_t").fill("Media Upload Song Updated");
-  await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.locator("#right")).toContainText("Media Upload Song Updated");
-  await expect.poll(() => page.evaluate(() => window.__STRUMI_RPC_CALLS__.length)).toBe(3);
-  expect(await page.evaluate(() => window.__STRUMI_UPLOADS__.length)).toBe(1);
+  await addSong(page, { title: "YouTube Search Song", artist: "Test Artist" });
+  if ((page.viewportSize()?.width || 1280) > 760) {
+    await page.locator(".song").filter({ hasText: "YouTube Search Song" }).click();
+  }
+  await expect(page.locator("#mf")).toHaveCount(0);
+  await expect(page.locator('#right a[href^="https://www.youtube.com/results?search_query="]')).toBeVisible();
+  await expect(page.locator('#right a[href^="https://music.youtube.com/search?q="]')).toBeVisible();
 });
 
 
