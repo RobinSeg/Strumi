@@ -7,10 +7,12 @@ Cette feuille distingue les fonctions présentes, les validations réellement ef
 - [x] Titre, artiste, genre et tags personnalisés.
 - [x] Recherche, filtres et tri.
 - [x] Tablature écrite, image ou lien externe.
-- [x] Fichiers audio/vidéo et liens YouTube.
+- [x] Recherche de morceaux sur YouTube et YouTube Music.
+- [x] Lecture des médias déjà associés aux morceaux.
+- [ ] Réintroduire éventuellement l'ajout de fichiers personnels après amélioration du stockage et de l'expérience mobile.
 - [x] Suggestions de morceaux via iTunes Search API.
 - [x] Application installable (PWA) et base du mode hors ligne.
-- [x] Sauvegarde/restauration JSON incluant les médias importés.
+- [x] Sauvegarde/restauration JSON des données de bibliothèque.
 
 ## Comptes et données
 - [x] Interface e-mail/mot de passe et Google OAuth.
