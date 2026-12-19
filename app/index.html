@@ -28,8 +28,13 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
 .account-menu-trigger:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:10px}
 .profile-dialog{padding:22px;width:min(460px,calc(100vw - 28px));max-height:88dvh;overflow:auto}
 .profile-dialog h2{font-size:21px;margin:0 0 5px}
-.profile-avatar-preview{width:88px;height:88px;border-radius:50%;object-fit:cover;background:var(--chip);border:1px solid var(--bd);display:block;margin:14px auto 8px}
-.profile-avatar-fallback{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:var(--chip);border:1px solid var(--bd);font-size:30px;font-weight:700;margin:14px auto 8px}
+.profile-avatar-picker{position:relative;width:88px;height:88px;padding:0;border:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--chip);margin:14px auto 18px;cursor:pointer}
+.profile-avatar-picker img{width:100%;height:100%;object-fit:cover}
+.profile-avatar-picker-fallback{width:100%;height:100%;display:grid;place-items:center;background:var(--chip);font-size:30px;font-weight:700}
+.profile-avatar-picker::after{content:"";position:absolute;inset:0;background:rgba(8,7,24,.52);transition:background .18s ease}
+.profile-avatar-picker:hover::after,.profile-avatar-picker:focus-visible::after{background:rgba(8,7,24,.66)}
+.profile-avatar-picker-plus{position:absolute;z-index:1;inset:0;display:grid;place-items:center;color:#fff;font-size:34px;font-weight:400;line-height:1}
+.profile-avatar-picker:focus-visible{outline:2px solid var(--ac);outline-offset:4px}
 .profile-dialog .row{margin-top:16px}
 .profile-dialog .row button{min-height:44px}
 .account-menu[hidden]{display:none}
@@ -221,10 +226,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 <dialog id="profileDlg" class="profile-dialog">
  <h2>Gérer mon compte</h2>
  <p class="mut">Personnalise ton profil Strumi.</p>
- <div id="profileAvatarPreview" class="profile-avatar-fallback" aria-label="Aperçu de la photo de profil">?</div>
- <label for="profileAvatarInput">Photo de profil</label>
- <input id="profileAvatarInput" type="file" accept="image/*">
- <button type="button" id="removeProfileAvatarBtn" class="sp" onclick="removeProfileAvatar()">Retirer la photo</button>
+ <button type="button" id="profileAvatarPreview" class="profile-avatar-picker" aria-label="Changer la photo de profil" title="Changer la photo de profil"><span class="profile-avatar-picker-fallback">?</span><span class="profile-avatar-picker-plus" aria-hidden="true">＋</span></button>
+ <input id="profileAvatarInput" type="file" accept="image/*" hidden>
  <label for="profileNickname">Pseudo</label>
  <input id="profileNickname" type="text" maxlength="40" autocomplete="nickname" placeholder="Ton pseudo">
  <label for="profileEmail">Adresse e-mail</label>
@@ -294,16 +297,16 @@ function openProfileDialog(){
  $("#profileEmail").value=authUser.email||"";
  $("#profileAvatarInput").value="";$("#profileStatus").textContent="";
  renderProfileAvatar(meta.avatar_data_url||"");
- $("#removeProfileAvatarBtn").hidden=!meta.avatar_data_url;
  $("#profileDlg").showModal();
 }
 function renderProfileAvatar(src){
  const el=$("#profileAvatarPreview");
- if(src){el.outerHTML='<img id="profileAvatarPreview" class="profile-avatar-preview" alt="Aperçu de la photo de profil" src="'+esc(src)+'">';}
- else{el.outerHTML='<div id="profileAvatarPreview" class="profile-avatar-fallback" aria-label="Aperçu de la photo de profil">'+esc((($("#profileNickname").value.trim()[0]||authUser?.email?.[0]||"?").toUpperCase()))+'</div>';}
+ const fallback=(($("#profileNickname").value.trim()[0]||authUser?.email?.[0]||"?").toUpperCase());
+ el.innerHTML=(src?'<img alt="" src="'+esc(src)+'">':'<span class="profile-avatar-picker-fallback">'+esc(fallback)+'</span>')+'<span class="profile-avatar-picker-plus" aria-hidden="true">＋</span>';
 }
 function closeProfileDialog(){$("#profileDlg").close()}
 let pendingAvatarData=null,removeAvatarRequested=false;
+$("#profileAvatarPreview").addEventListener("click",()=>$("#profileAvatarInput").click());
 $("#profileAvatarInput").addEventListener("change",async event=>{
  const file=event.target.files?.[0];if(!file)return;
  if(!file.type.startsWith("image/")){$("#profileStatus").textContent="Choisis un fichier image.";return}
@@ -312,10 +315,9 @@ $("#profileAvatarInput").addEventListener("change",async event=>{
   const bitmap=await createImageBitmap(file),canvas=document.createElement("canvas"),scale=Math.min(1,256/Math.max(bitmap.width,bitmap.height));
   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
   canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  pendingAvatarData=canvas.toDataURL("image/jpeg",.78);removeAvatarRequested=false;renderProfileAvatar(pendingAvatarData);$("#removeProfileAvatarBtn").hidden=false;$("#profileStatus").textContent="Aperçu prêt. Enregistre pour appliquer la photo.";
+  pendingAvatarData=canvas.toDataURL("image/jpeg",.78);removeAvatarRequested=false;renderProfileAvatar(pendingAvatarData);$("#profileStatus").textContent="Aperçu prêt. Enregistre pour appliquer la photo.";
  }catch(error){$("#profileStatus").textContent="Impossible de lire cette image."}
 });
-function removeProfileAvatar(){pendingAvatarData=null;removeAvatarRequested=true;renderProfileAvatar("");$("#removeProfileAvatarBtn").hidden=true;$("#profileStatus").textContent="La photo sera retirée après enregistrement."}
 async function saveProfile(){
  if(!authUser||!supabaseClient)return;
  const nickname=$("#profileNickname").value.trim();
