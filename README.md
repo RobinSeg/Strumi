@@ -49,7 +49,7 @@ node scripts/validate.mjs
 4. Remplace les valeurs fictives dans `supabase-config.js` par l'URL du projet et la clé publishable/anon.
 5. N'ajoute jamais de clé `service_role` au dépôt ou au navigateur.
 
-Les essais manuels de connexion, comptes multiples, appareils et médias ont déjà été validés. La bêta reste conditionnée à la migration SQL, aux essais de conflits réels, à la reprise réseau, à la vérification des permissions RLS/Storage et à un test de suppression avec un compte jetable. Consulte `SUPABASE_SETUP.md` et `ROADMAP.md` pour la checklist à jour.
+Les essais manuels de connexion, comptes multiples, appareils et médias ont déjà été validés. La migration SQL de synchronisation atomique a été appliquée au projet Supabase réel. La bêta reste conditionnée aux essais de conflits réels, à la reprise réseau, à la vérification des permissions RLS/Storage et à un test de suppression avec un compte jetable. Consulte `SUPABASE_SETUP.md` et `ROADMAP.md` pour la checklist à jour.
 
 ## Publication
 
