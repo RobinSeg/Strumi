@@ -20,6 +20,14 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
 .topbar h1{text-align:center;font-size:25px;letter-spacing:.02em;font-weight:800}
 .topbar #menuBtn{width:42px;height:42px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
 .topbar #menuBtn[hidden]{display:none}
+.account-menu-wrap{position:relative;justify-self:end}
+.account-menu-trigger{min-height:40px;padding:0 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;font-weight:650;cursor:pointer}
+.account-menu[hidden]{display:none}
+.account-menu{position:absolute;z-index:45;right:0;top:calc(100% + 9px);width:min(260px,calc(100vw - 24px));padding:8px;background:var(--surf);border:1px solid var(--bd);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.24)}
+.account-menu-identity{padding:9px 10px 11px;color:var(--mut);font-size:12px;overflow-wrap:anywhere;border-bottom:1px solid var(--bd);margin-bottom:5px}
+.account-menu-item{display:block;width:100%;min-height:44px;padding:10px;text-align:left;border:0;border-radius:9px;background:transparent;color:var(--tx);font:inherit;cursor:pointer}
+.account-menu-item:hover,.account-menu-item:focus-visible{background:var(--card)}
+.account-menu-logout{color:var(--danger,var(--tx))}
 .hamburger{width:22px;display:flex;flex-direction:column;gap:5px}
 .hamburger i{height:2px;width:100%;border-radius:3px;background:var(--tx);display:block}
 .menu-backdrop{position:fixed;inset:58px 0 0;background:rgba(5,4,18,.56);z-index:30;opacity:0;transition:opacity .25s ease}
@@ -128,7 +136,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
 </style>
 </head>
 <body class="auth-pending auth-required">
-<header class="topbar"><button id="menuBtn" aria-label="Ouvrir le menu" title="Menu" aria-expanded="false" onclick="toggleSideMenu()"><span class="hamburger" aria-hidden="true"><i></i><i></i><i></i></span></button><h1>🎸 Strumi</h1><span></span></header>
+<header class="topbar"><button id="menuBtn" aria-label="Ouvrir le menu" title="Menu" aria-expanded="false" onclick="toggleSideMenu()"><span class="hamburger" aria-hidden="true"><i></i><i></i><i></i></span></button><h1>🎸 Strumi</h1><div class="account-menu-wrap"><button id="accountMenuBtn" class="account-menu-trigger" aria-label="Ouvrir le menu du compte" aria-haspopup="true" aria-expanded="false" onclick="toggleAccountMenu()">Compte ▾</button><div id="accountMenu" class="account-menu" role="menu" hidden><div id="accountMenuIdentity" class="account-menu-identity"></div><button class="account-menu-item" role="menuitem" onclick="closeAccountMenu();openAccountSettings()">Gérer le compte</button><button class="account-menu-item" role="menuitem" onclick="switchLoginAccount()">Changer de compte</button><button class="account-menu-item account-menu-logout" role="menuitem" onclick="closeAccountMenu();authSignOut()">Se déconnecter</button></div></div></header>
 <div id="menuBackdrop" class="menu-backdrop" onclick="closeSideMenu()" hidden></div>
 <aside id="sideMenu" class="side-menu" aria-label="Navigation principale" aria-hidden="true">
  <div class="side-menu-head"><strong>Menu</strong><button class="menu-close" aria-label="Fermer le menu" onclick="closeSideMenu()">×</button></div>
@@ -197,7 +205,6 @@ label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
  </details>
  <button id="migrateBtn" class="settings-secondary" onclick="migrateGuestLibrary()">Importer les morceaux de cet appareil dans mon compte</button>
  <div class="settings-bottom-actions">
-  <button id="authSignOut" class="signout-button" onclick="authSignOut()">Se déconnecter</button>
   <button id="deleteAccountBtn" class="delete-account-button" onclick="openDeleteAccountDialog()">Supprimer le compte</button>
  </div>
 </main>
@@ -244,11 +251,15 @@ const authDlg=$("#authDlg");
 let supabaseClient=null,authUser=null,offlineUserId=null,syncing=false,syncQueue=Promise.resolve();
 let mergeSourceClient=null,mergeSourceAccessToken=null,mergePreviewData=null;
 
+function closeAccountMenu(){const menu=$("#accountMenu"),btn=$("#accountMenuBtn");if(!menu||!btn)return;menu.hidden=true;btn.setAttribute("aria-expanded","false")}
+function toggleAccountMenu(){const menu=$("#accountMenu"),btn=$("#accountMenuBtn");if(!menu||!btn||btn.hidden)return;const open=menu.hidden;menu.hidden=!open;btn.setAttribute("aria-expanded",String(open))}
+async function switchLoginAccount(){closeAccountMenu();await authSignOut()}
+document.addEventListener("click",event=>{const wrap=$("#accountMenuBtn")?.parentElement;if(wrap&&!wrap.contains(event.target))closeAccountMenu()});
 function toggleSideMenu(){if(!authUser)return;const open=!$("#sideMenu").classList.contains("open");$("#sideMenu").classList.toggle("open",open);$("#sideMenu").setAttribute("aria-hidden",String(!open));$("#menuBackdrop").hidden=!open;requestAnimationFrame(()=>$("#menuBackdrop").classList.toggle("open",open));$("#menuBtn").setAttribute("aria-expanded",String(open));document.body.classList.toggle("menu-open",open)}
 function closeSideMenu(){$("#sideMenu").classList.remove("open");$("#sideMenu").setAttribute("aria-hidden","true");$("#menuBackdrop").classList.remove("open");$("#menuBackdrop").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false");document.body.classList.remove("menu-open")}
 function goToSongList(){closeSideMenu();$("#accountSettingsPage").hidden=true;$(".app").hidden=false;back();$("#left").scrollIntoView({behavior:"smooth",block:"start"})}
 function goToSettings(){closeSideMenu();openAccountSettings()}
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("#sideMenu").classList.contains("open"))closeSideMenu()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){if($("#sideMenu").classList.contains("open"))closeSideMenu();closeAccountMenu()}});
 function openAuth(){if(!authUser)return;openAccountSettings()}
 function openAccountSettings(){if(!authUser)return;$("#settingsAccountStatus").textContent="Connecté avec "+(authUser.email||"Google");$(".app").hidden=true;$("#accountSettingsPage").hidden=false;window.scrollTo({top:0,behavior:"smooth"});refreshIdentitySettings()}
 function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
@@ -259,7 +270,9 @@ function updateAuthUI(user){
  else{localStorage.removeItem("strumi-last-user-id");document.body.classList.add("auth-required");if(!user){$("#accountSettingsPage").hidden=true;$(".app").hidden=false;}}
  $("#accountStatus").textContent=user?("Connecté : "+user.email):"Connexion requise";
  $("#menuBtn").hidden=!user;
- $("#authSignOut").hidden=!user;
+ $("#accountMenuBtn").hidden=!user;
+ $("#accountMenuIdentity").textContent=user?.email||"Compte connecté";
+ if(!user)closeAccountMenu();
  $("#migrateBtn").hidden=!user;
  $("#identitySettings").hidden=!user;
  $("#accountMergeSettings").hidden=!user;
