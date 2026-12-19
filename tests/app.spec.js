@@ -200,6 +200,17 @@ test("opens the navigation drawer and the settings page", async ({ page }) => {
   await expect(page.locator("#accountMenu")).toContainText("Se déconnecter");
 });
 
+test("returns to the landing page from the navigation drawer", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#menuBtn").click();
+  const landingLink = page.getByRole("link", { name: /Site d'accueil/ });
+  await expect(landingLink).toHaveAttribute("href", "../");
+  await landingLink.click();
+  await expect(page).toHaveURL(/\\/$/);
+  await expect(page.getByRole("heading", { name: /Tous les morceaux que tu as appris/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Installer l'application" }).first()).toBeVisible();
+});
+
 test("mobile layout switches between repertoire and song details", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openApp(page);
