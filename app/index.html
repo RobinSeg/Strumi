@@ -734,7 +734,7 @@ function renderDetail(){
  ${tab}
  <h2 class="sp">Audio / vidéo</h2>
  ${media||'<p class="mut">Rien d’ajouté pour l’instant.</p>'}
- <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*,video/*" data-song-id="${esc(s.id)}" onchange="addFile(this.files[0],this.dataset.songId)"></div>
+ <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*,video/*" data-song-id="${esc(s.id)}" onchange="addFile(this,this.dataset.songId)"></div>
  <div class="row sp" style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🔎 Trouver sur YouTube ↗</a><a href="https://music.youtube.com/search?q=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🎵 YouTube Music ↗</a></div><p class="mut" style="margin:6px 0">Copie le lien de la vidéo trouvée, puis colle-le ici :</p><div class="row"><input id="mu" placeholder="Lien YouTube (ou autre)"><button onclick="pasteUrl()" style="flex:0 0 auto">📋 Coller</button><button onclick="addUrl()" style="flex:0 0 auto">Ajouter</button></div></div>
  </div>`;
  if(m==="img"&&s.tabImg)$("#tabimg").src=URL.createObjectURL(s.tabImg);
@@ -756,26 +756,29 @@ function setMode(m){const s=cur();s.tabMode=m;persist(s);renderDetail()}
 function setImg(f){if(!f)return;const s=cur();s.tabImg=f;s.tabImgCloudSynced=false;persist(s);renderDetail()}
 function rmImg(){const s=cur();if(s.tabImgPath)(s.deletedStoragePaths||=[]).push(s.tabImgPath);delete s.tabImg;delete s.tabImgPath;delete s.tabImgCloudSynced;persist(s);renderDetail()}
 function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;const safe=safeHttpUrl(u);if(u&&!safe){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}s.tabUrl=safe;warn="";persist(s);renderDetail()}
-async function addFile(f,songId){
+async function addFile(input,songId){
+ const f=input instanceof File?input:input?.files?.[0];
  if(!f)return;
- const s=songs.find(item=>item.id===songId)||cur();
- if(!s){warn="Impossible de retrouver le morceau auquel associer ce fichier. Rouvre le morceau puis réessaie.";renderList();renderDetail();return}
+ const id=songId||input?.dataset?.songId;
+ const kind=$("#mk")?.value||"Original";
+ const s=songs.find(item=>String(item.id)===String(id))||cur();
+ if(!s){warn="Impossible de retrouver le morceau sélectionné. Rouvre sa fiche puis réessaie.";renderList();renderDetail();return}
  selId=s.id;document.body.classList.add("det");$(".app").classList.add("has-selection");
- const mediaItem={kind:$("#mk").value,name:f.name,blob:f};
- (s.media=s.media||[]).push(mediaItem);
- s.updatedAt=Date.now();if(authUser||offlineUserId)s.syncPending=true;
- warn="Enregistrement de "+f.name+" sur cet appareil…";
- renderList();renderDetail();
- const input=$("#mf");if(input)input.disabled=true;
+ const mediaItem={kind,name:f.name,blob:f};
  try{
-  if(!db)throw new Error("Le stockage local n'est pas disponible.");
+  if(!db)throw new Error("Le stockage local du navigateur n'est pas disponible.");
+  warn="Enregistrement de "+f.name+" sur cet appareil…";
+  (s.media=s.media||[]).push(mediaItem);
+  s.updatedAt=Date.now();if(authUser||offlineUserId)s.syncPending=true;
   await tx("readwrite",st=>st.put(s));
-  warn=authUser?"Vidéo enregistrée sur cet appareil. Synchronisation vers le cloud…":"Fichier enregistré sur cet appareil.";
+  warn=authUser?"Vidéo enregistrée sur cet appareil. Synchronisation vers Supabase…":"Fichier enregistré sur cet appareil.";
   renderList();renderDetail();
   if(authUser&&!syncing)queueCloudSong(s);
  }catch(error){
-  s.media=s.media.filter(item=>item!==mediaItem);
-  warn="Ajout impossible : "+(error?.message||"échec de l'enregistrement local");
+  if(s.media)s.media=s.media.filter(item=>item!==mediaItem);
+  warn="Ajout impossible : "+(error?.message||error?.name||"échec de l'enregistrement local")+
+   (f.size? " ("+(f.size/1024/1024).toFixed(1)+" Mo)":"");
+  console.error("Strumi: échec de l'ajout du média",error);
   renderList();renderDetail();
  }
 }
