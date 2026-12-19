@@ -32,9 +32,9 @@ Le schéma complet est dans `supabase/schema.sql`. Il définit :
 - le journal privé `account_merge_items` pour la migration de bibliothèques ;
 - la fonction SQL `save_song_if_unchanged`, utilisée pour empêcher une modification concurrente d'écraser silencieusement une version plus récente.
 
-### Mise à jour nécessaire pour cette version
+### Migration de synchronisation atomique
 
-Avant d'utiliser cette version de Strumi avec le projet Supabase, exécute dans Supabase > SQL Editor le fichier :
+Cette migration a été appliquée au projet Supabase réel. Pour une nouvelle installation ou un autre projet, exécute dans Supabase > SQL Editor le fichier :
 
 `supabase/migrations/20261216000100_atomic_song_sync.sql`
 
