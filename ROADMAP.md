@@ -29,7 +29,7 @@ Cette feuille distingue les fonctions présentes, les validations réellement ef
 - [x] Sauvegarde conditionnelle atomique pour détecter les modifications concurrentes.
 - [x] Pagination de la récupération cloud au-delà de la limite standard de lignes.
 - [x] Nettoyage local de suppression de compte avec détection des bases IndexedDB bloquées et reprise au prochain chargement.
-- [ ] Appliquer la migration SQL `20261216000100_atomic_song_sync.sql` au projet Supabase réel.
+- [x] Appliquer la migration SQL `20261216000100_atomic_song_sync.sql` au projet Supabase réel.
 - [ ] Valider les conflits de modifications simultanées sur deux appareils réels.
 - [ ] Valider la reprise après perte réseau sur appareils réels.
 - [ ] Tester RLS et Storage en tentant explicitement d'accéder aux données d'un autre compte.
