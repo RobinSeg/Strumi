@@ -348,7 +348,7 @@ function updateAuthUI(user){
  $("#accountMenuIdentity").textContent=user?.email||"Compte connecté";
  const displayName=user?.user_metadata?.display_name||user?.user_metadata?.nickname||"";
  const avatar=user?.user_metadata?.avatar_data_url||"";
- $("#accountMenuBtn").innerHTML='<span class="account-pick" aria-hidden="true">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':'<span class="account-pick-fallback">'+esc((displayName[0]||user?.email?.[0]||"♪").toUpperCase())+'</span>')+'</span><span class="account-name">'+esc(displayName||user?.email?.split("@")[0]||"Compte")+'</span>';
+ $("#accountMenuBtn").innerHTML='<span class="account-name">'+esc(displayName||user?.email?.split("@")[0]||"Compte")+'</span><span class="account-pick" aria-hidden="true">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':'<span class="account-pick-fallback">'+esc((displayName[0]||user?.email?.[0]||"♪").toUpperCase())+'</span>')+'</span>';
  $("#accountMenuBtn").title=displayName||user?.email||"Compte";
  if(!user)closeAccountMenu();
  $("#migrateBtn").hidden=!user;
