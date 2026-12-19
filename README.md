@@ -7,8 +7,9 @@ Strumi est un carnet de répertoire pour guitaristes : morceaux, artistes, genre
 - Ajouter, modifier, supprimer et rechercher des morceaux.
 - Filtrer par genre et tags, trier par titre, artiste ou date.
 - Conserver une tablature écrite, une image ou un lien.
-- Ajouter des fichiers audio/vidéo ou des liens YouTube.
-- Sauvegarder et restaurer les morceaux, y compris les médias importés.
+- Retrouver les morceaux sur YouTube et YouTube Music.
+- Consulter les médias déjà associés aux morceaux (l'ajout de nouveaux fichiers personnels est actuellement désactivé).
+- Sauvegarder et restaurer les données des morceaux via JSON.
 - Installer Strumi comme application web (PWA) sur ordinateur, Android et iPhone/iPad.
 - Utiliser une bibliothèque locale hors connexion.
 - En option, connecter un compte Supabase pour synchroniser la bibliothèque entre appareils et stocker les médias dans un espace privé.
