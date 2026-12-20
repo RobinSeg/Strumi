@@ -3,21 +3,93 @@
 <head>
 <meta charset="utf-8">
 <title>Strumi</title>
-<meta name="claude:search" content="Application de répertoire de guitare : on recense les morceaux appris avec titre, artiste, genre et tags personnalisés, on les trie et filtre, puis on affiche la tablature (texte, image importée ou lien) et on écoute un mp3/mp4 ou une vidéo YouTube. Ressemble à une bibliothèque musicale personnelle ou un carnet de tablatures.">
+<meta name="claude:search" content="Application de répertoire de guitare : on recense les morceaux appris avec titre, artiste, genre et tags personnalisés, on les trie et filtre, puis on affiche la tablature (texte, image importée ou lien) et on retrouve les morceaux sur YouTube ou YouTube Music.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#5b3df5">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-192.png">
 <style>
-:root{--bg:#f7f6fc;--surf:#fff;--tx:#1c1a33;--mut:#6a6685;--bd:#dedaf1;--ac:#5b3df5;--act:#fff;--chip:#ece9fb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;color-scheme:dark}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;--danger:#e58b9b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#f7f6fc;--surf:#fff;--tx:#1c1a33;--mut:#6a6685;--bd:#dedaf1;--ac:#5b3df5;--act:#fff;--chip:#ece9fb;--danger:#b94b62;color-scheme:light}
+:root[data-theme="dark"]{--bg:#100e24;--surf:#1c1940;--tx:#efecff;--mut:#a29fc4;--bd:#332f5c;--ac:#ffc933;--act:#14122b;--chip:#2a2650;--danger:#e58b9b;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px);overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
 h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 8px}
-.app{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;max-width:1100px;margin:0 auto;padding:16px}
-.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.topbar{height:58px;display:grid;grid-template-columns:56px 1fr auto;align-items:center;padding:0 12px;background:var(--surf);border-bottom:1px solid var(--bd)}
+.topbar h1{text-align:center;font-size:25px;letter-spacing:.02em;font-weight:800}
+.topbar #menuBtn{width:42px;height:42px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.topbar #menuBtn[hidden]{display:none}
+.account-menu-wrap{position:relative;justify-self:end}
+.account-menu-trigger{min-width:46px;max-width:min(220px,42vw);min-height:50px;padding:3px 0 3px 8px;border:0;background:transparent;color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.account-name{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650;color:var(--tx)}
+.account-pick{width:40px;height:46px;flex:0 0 40px;display:grid;place-items:center;overflow:hidden;clip-path:path("M20 44 C17 44 15 41 13 38 C7 29 2 19 2 12 C2 4 9 1 20 1 C31 1 38 4 38 12 C38 19 33 29 27 38 C25 41 23 44 20 44 Z");background:var(--bd)}
+.account-pick img{width:100%;height:100%;object-fit:cover}
+.account-pick-fallback{width:100%;height:100%;display:grid;place-items:center;background:var(--chip);font-size:17px;font-weight:750;color:var(--tx)}
+.account-menu-trigger:focus-visible{outline:2px solid var(--ac);outline-offset:3px;border-radius:10px}
+.profile-dialog{padding:22px;width:min(460px,calc(100vw - 28px));max-height:88dvh;overflow:auto}
+.profile-dialog h2{font-size:21px;margin:0 0 5px}
+.profile-avatar-picker{position:relative;width:88px;height:88px;padding:0;border:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--chip);margin:14px auto 18px;cursor:pointer}
+.profile-avatar-picker img{width:100%;height:100%;object-fit:cover}
+.profile-avatar-picker-fallback{width:100%;height:100%;display:grid;place-items:center;background:var(--chip);font-size:30px;font-weight:700}
+.profile-avatar-picker::after{content:"";position:absolute;inset:0;background:rgba(8,7,24,.52);transition:background .18s ease}
+.profile-avatar-picker:hover::after,.profile-avatar-picker:focus-visible::after{background:rgba(8,7,24,.66)}
+.profile-avatar-picker-plus{position:absolute;z-index:1;inset:0;display:grid;place-items:center;color:#fff;font-size:34px;font-weight:400;line-height:1}
+.profile-avatar-picker:focus-visible{outline:2px solid var(--ac);outline-offset:4px}
+.profile-dialog .row{margin-top:16px}
+.profile-dialog .row button{min-height:44px}
+.account-menu[hidden]{display:none}
+.account-menu{position:absolute;z-index:45;right:0;top:calc(100% + 9px);width:min(260px,calc(100vw - 24px));padding:8px;background:var(--surf);border:1px solid var(--bd);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.24)}
+.account-menu-identity{padding:9px 10px 11px;color:var(--mut);font-size:12px;overflow-wrap:anywhere;border-bottom:1px solid var(--bd);margin-bottom:5px}
+.account-menu-item{display:block;width:100%;min-height:44px;padding:10px;text-align:left;border:0;border-radius:9px;background:transparent;color:var(--tx);font:inherit;cursor:pointer}
+.account-menu-item:hover,.account-menu-item:focus-visible{background:var(--card)}
+.account-menu-logout{color:var(--danger,var(--tx))}
+.hamburger{width:22px;display:flex;flex-direction:column;gap:5px}
+.hamburger i{height:2px;width:100%;border-radius:3px;background:var(--tx);display:block}
+.menu-backdrop{position:fixed;inset:58px 0 0;background:rgba(5,4,18,.56);z-index:30;opacity:0;transition:opacity .25s ease}
+.menu-backdrop.open{opacity:1}
+.side-menu{position:fixed;z-index:31;left:0;top:calc(58px + env(safe-area-inset-top,0px));bottom:0;width:min(290px,84vw);padding:16px;background:var(--surf);border-right:1px solid var(--bd);box-shadow:14px 0 38px rgba(0,0,0,.24);transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.75,.25,1);visibility:hidden}
+.side-menu.open{transform:translateX(0);visibility:visible}
+.side-menu-head{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 18px;font-size:18px}
+.menu-close{font-size:26px;line-height:1;width:38px;height:38px;padding:0}
+.menu-item{display:flex;align-items:center;gap:13px;width:100%;min-height:50px;text-align:left;padding:10px 12px;margin:4px 0;border:0;background:transparent;border-radius:10px;font-weight:600}
+.menu-item:hover{background:var(--chip)}
+.menu-item span{width:24px;text-align:center;font-size:19px;color:var(--ac)}
+body.menu-open{overflow:hidden}
+.app[hidden]{display:none!important}
+body.settings-page{overflow-x:hidden}
+.settings-page{max-width:760px;margin:0 auto;padding:24px 18px 40px;min-height:calc(100dvh - 58px);display:flex;flex-direction:column;gap:14px}
+.settings-page[hidden]{display:none}
+.settings-page-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:8px}
+.settings-page-head h2{font-size:24px;margin:0}
+.settings-back{white-space:nowrap;min-height:42px}
+.settings-section{background:var(--surf);border:1px solid var(--bd);border-radius:13px;overflow:hidden}
+.settings-section summary{cursor:pointer;list-style:none;padding:17px 18px;font-weight:650;display:flex;align-items:center;justify-content:space-between}
+.settings-section summary::-webkit-details-marker{display:none}
+.settings-section summary:after{content:"⌄";font-size:20px;color:var(--mut);transition:transform .2s ease}
+.settings-section[open] summary:after{transform:rotate(180deg)}
+.settings-section-body{padding:0 18px 18px;border-top:1px solid var(--bd)}
+.settings-bottom-actions{margin-top:auto;padding-top:24px;display:grid;gap:10px}
+.settings-bottom-actions button{width:100%;min-height:48px;font-weight:650}
+.signout-button{background:var(--ac);border-color:var(--ac);color:var(--act)}
+.delete-account-button{background:#b42336;color:#fff;border:1px solid #b42336}
+#deleteAccountBtn{background:transparent;color:var(--danger);border-color:transparent;font-weight:600;transition:background .18s ease,border-color .18s ease}
+#deleteAccountBtn:hover{background:color-mix(in srgb,var(--danger) 9%,transparent);border-color:color-mix(in srgb,var(--danger) 22%,transparent)}
+#deleteAccountBtn:focus-visible{outline:2px solid var(--danger);outline-offset:3px}
+.delete-dialog{padding:22px;max-width:440px}
+.delete-dialog h2{font-size:21px}
+.delete-dialog p{margin:12px 0}
+.delete-dialog .row{margin-top:16px}
+.delete-dialog .row button{min-height:44px}
+.delete-dialog #confirmDeleteAccountBtn:disabled{opacity:.45;cursor:not-allowed}
+.app{display:grid;grid-template-columns:minmax(0,420px);justify-content:center;gap:16px;max-width:1180px;margin:0 auto;padding:18px;transition:grid-template-columns .32s ease}
+.app.has-selection{grid-template-columns:minmax(280px,340px) minmax(0,1fr);justify-content:stretch}
+.app:not(.has-selection) #right{display:none}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+#left{min-width:0}
+#addSongBtn{width:100%;min-height:48px;margin:0 0 10px;font-size:18px;font-weight:650;border-radius:12px}
+#q{margin-bottom:0}
+#list{max-height:62vh;overflow:auto;margin-top:12px}
 input,select,textarea,button{font:inherit;color:inherit}
 input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;width:100%}
 button{background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:6px 11px;cursor:pointer}
@@ -29,6 +101,16 @@ button.on{background:var(--ac);color:var(--act);border-color:var(--ac)}
 .song:hover{background:var(--chip)}.song.sel{border-color:var(--ac);background:var(--chip)}
 .song b{display:block}.mut{color:var(--mut);font-size:13px}
 .chip{display:inline-block;background:var(--chip);border-radius:99px;padding:1px 9px;font-size:12px;margin:2px 3px 2px 0}
+.conflict-versions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.conflict-version{min-width:0;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.conflict-version h3{font-size:14px;margin:0 0 3px}
+.conflict-version .conflict-device{font-size:12px;color:var(--mut);margin-bottom:10px}
+.conflict-field{padding:7px 0;border-top:1px solid var(--bd);overflow-wrap:anywhere}
+.conflict-field strong{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-bottom:2px}
+.conflict-field.different{background:color-mix(in srgb,var(--ac) 8%,transparent);margin:0 -6px;padding:7px 6px;border-radius:6px}
+.conflict-field-value{white-space:pre-wrap;overflow-wrap:anywhere}
+.conflict-version button{width:100%;margin-top:12px;min-height:42px}
+@media(max-width:600px){.conflict-versions{grid-template-columns:1fr}}
 .chip.g{border:1px solid var(--ac)}
 #list{max-height:62vh;overflow:auto;margin-top:10px}
 textarea.tab{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto;min-height:260px;resize:vertical}
@@ -37,16 +119,52 @@ img.tab{max-width:100%;border-radius:8px;border:1px solid var(--bd);background:#
 .media{border-top:1px solid var(--bd);padding-top:10px;margin-top:10px}
 audio,video,iframe{width:100%;border-radius:8px;border:0}video,iframe{aspect-ratio:16/9;background:#000}
 dialog{background:var(--surf);color:var(--tx);border:1px solid var(--bd);border-radius:12px;width:min(440px,92vw)}
-dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
-.sug{display:block;width:100%;text-align:left;margin-top:4px;padding:7px 10px}.sug b{font-weight:600}.sug:hover{border-color:var(--ac);background:var(--chip)}.back{display:none}.sp{margin-top:14px}
-@media(max-width:760px){.app{grid-template-columns:1fr}body.det #left{display:none}body:not(.det) #right{display:none}.back{display:inline-block}}
+dialog::backdrop{background:rgba(10,8,28,.72);backdrop-filter:blur(5px)}
+#authDlg{padding:24px;width:min(460px,calc(100vw - 28px));max-height:min(90dvh,760px);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+#authDlg>h2{font-size:23px;letter-spacing:-.03em;margin:0 0 6px;text-align:center}
+#authDlg>#authMessage{text-align:center;margin:0 0 18px}
+.auth-fields{display:grid;gap:4px}
+.auth-fields label{margin:8px 0 2px}
+.auth-actions{display:grid;gap:9px;margin-top:14px}
+.auth-actions button{width:100%;min-height:44px}
+.auth-divider{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:17px 0}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:var(--bd);flex:1}
+.auth-create{border-top:1px solid var(--bd);margin-top:18px;padding-top:16px}
+.auth-create p{margin:0 0 9px;text-align:center;color:var(--mut);font-size:13px}
+.auth-create button{width:100%;min-height:44px}
+body.auth-pending .app,body.auth-required .app{visibility:hidden;pointer-events:none}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+.sug{display:block;width:100%;text-align:left;margin-top:4px;padding:7px 10px}.sug b{font-weight:600}.sug:hover{border-color:var(--ac);background:var(--chip)}.back{display:none}.app.has-selection .back{display:inline-block}.sp{margin-top:14px}
+@media(max-width:760px){
+ .app{display:grid;grid-template-columns:100vw 100vw;gap:0;width:200vw;max-width:none;padding:12px 0 20px;transform:translateX(0);transition:transform .32s cubic-bezier(.2,.75,.25,1)}
+ .app.has-selection{grid-template-columns:100vw 100vw;transform:translateX(-100vw)}
+ .app:not(.has-selection) #right{display:none}
+ .app.has-selection #right{display:block}
+ #left,#right{width:calc(100vw - 24px);margin:0 12px;min-width:0}
+ .card{padding:14px}
+ .back{display:inline-block}
+ button,input,select{min-height:44px}
+ textarea.tab{min-height:42vh}
+ dialog{max-height:88dvh;overflow:auto}
+}
+#accountStatus{font-size:12px;color:var(--mut);margin-top:5px}
+.auth-note{font-size:12px;color:var(--mut);margin:8px 0}
 </style>
 </head>
-<body>
+<body class="auth-pending auth-required">
+<header class="topbar"><button id="menuBtn" aria-label="Ouvrir le menu" title="Menu" aria-expanded="false" onclick="toggleSideMenu()"><span class="hamburger" aria-hidden="true"><i></i><i></i><i></i></span></button><h1>🎸 Strumi</h1><div class="account-menu-wrap"><button id="accountMenuBtn" class="account-menu-trigger" aria-label="Ouvrir le menu du compte" aria-haspopup="true" aria-expanded="false" onclick="toggleAccountMenu()">Compte ▾</button><div id="accountMenu" class="account-menu" role="menu" hidden><div id="accountMenuIdentity" class="account-menu-identity"></div><button class="account-menu-item" role="menuitem" onclick="openProfileDialog()">Gérer le compte</button><button class="account-menu-item" role="menuitem" onclick="switchLoginAccount()">Changer de compte</button><button class="account-menu-item account-menu-logout" role="menuitem" onclick="closeAccountMenu();authSignOut()">Se déconnecter</button></div></div></header>
+<div id="menuBackdrop" class="menu-backdrop" onclick="closeSideMenu()" hidden></div>
+<aside id="sideMenu" class="side-menu" aria-label="Navigation principale" aria-hidden="true">
+ <div class="side-menu-head"><strong>Menu</strong><button class="menu-close" aria-label="Fermer le menu" onclick="closeSideMenu()">×</button></div>
+ <button class="menu-item" onclick="goToSongList()"><span aria-hidden="true">♫</span> Liste morceaux</button>
+ <button class="menu-item" onclick="goToSettings()"><span aria-hidden="true">⚙</span> Paramètres</button>
+ <a class="menu-item" href="../" style="text-decoration:none"><span aria-hidden="true">⌂</span> Site d'accueil</a>
+</aside>
 <div class="app">
 <section id="left" class="card">
- <div class="head"><h1>🎸 Strumi</h1><button class="pri" onclick="openForm()">+ Ajouter</button></div>
- <input id="q" placeholder="Rechercher (titre, artiste, genre, tag)…" oninput="q=this.value;renderList()">
+ <button id="addSongBtn" class="pri" onclick="openForm()">＋ Ajouter</button>
+ <div id="accountStatus" class="mut" aria-live="polite" hidden></div>
+ <input id="q" type="search" name="song-search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Rechercher (titre, artiste, genre, tag)…" oninput="q=this.value;renderList()">
  <div class="row sp" style="margin-top:8px">
   <select id="fg" onchange="fg=this.value;renderList()"></select>
   <select id="ft" onchange="ft=this.value;renderList()"></select>
@@ -59,6 +177,78 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 <section id="right"></section>
 </div>
 
+<dialog id="authDlg">
+ <h2>Bienvenue sur Strumi</h2>
+ <p class="mut" id="authMessage">Connecte-toi pour retrouver ton répertoire de guitare.</p>
+ <div class="auth-fields">
+  <label for="authEmail">Adresse e-mail</label><input id="authEmail" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="toi@exemple.fr">
+  <label for="authPassword">Mot de passe</label><input id="authPassword" name="password" type="password" autocomplete="current-password" placeholder="Ton mot de passe">
+ </div>
+ <div class="auth-actions">
+  <button class="pri" onclick="authSignIn()">Se connecter</button>
+  <button onclick="authReset()">Mot de passe oublié ?</button>
+ </div>
+ <div class="auth-divider">ou</div>
+ <button style="width:100%;min-height:44px" onclick="authGoogle()">Continuer avec Google</button>
+ <div class="auth-create">
+  <p>Nouveau sur Strumi ?</p>
+  <button onclick="authSignUp()">Créer un compte</button>
+ </div>
+ <button id="authUpdateBtn" class="pri sp" onclick="authUpdatePassword()" hidden>Enregistrer le nouveau mot de passe</button>
+</dialog>
+<main id="accountSettingsPage" class="settings-page" hidden>
+ <div class="settings-page-head"><div><h2>Paramètres</h2><p id="settingsAccountStatus" class="mut" aria-live="polite"></p></div></div>
+ <details id="identitySettings" class="settings-section">
+  <summary>Méthodes de connexion</summary>
+  <div class="settings-section-body">
+   <p id="identityStatus" aria-live="polite">Chargement des méthodes…</p>
+   <div class="row"><button id="linkGoogleBtn" onclick="linkGoogleIdentity()">Lier Google à ce compte</button><button id="unlinkGoogleBtn" onclick="unlinkGoogleIdentity()" hidden>Délier Google</button></div>
+   <p class="auth-note">Tu peux aussi définir un mot de passe pour te connecter avec ton adresse e-mail.</p>
+   <label for="accountNewPassword">Nouveau mot de passe</label>
+   <input id="accountNewPassword" type="password" autocomplete="new-password" placeholder="Au moins 8 caractères">
+   <button id="setPasswordBtn" class="sp" onclick="authUpdatePassword()">Ajouter / modifier mon mot de passe</button>
+  </div>
+ </details>
+ <details id="accountMergeSettings" class="settings-section">
+  <summary>Récupérer une ancienne bibliothèque</summary>
+  <div class="settings-section-body">
+   <p class="auth-note">Si tu possèdes un ancien compte e-mail avec la même adresse, reconnecte-le ici pour vérifier les deux comptes et prévisualiser la copie vers ce compte. Le compte source ne sera pas supprimé.</p>
+   <label for="mergeSourcePassword">Mot de passe de l'ancien compte e-mail</label>
+   <input id="mergeSourcePassword" type="password" autocomplete="current-password" placeholder="Mot de passe de l'ancien compte">
+   <div class="row"><button id="previewMergeBtn" onclick="previewAccountMerge()">Vérifier et prévisualiser</button></div>
+   <p id="mergeStatus" class="auth-note" aria-live="polite"></p>
+   <button id="confirmMergeBtn" class="pri" onclick="confirmAccountMerge()" hidden>Confirmer la copie des morceaux</button>
+  </div>
+ </details>
+ <button id="migrateBtn" class="settings-secondary" onclick="migrateGuestLibrary()">Importer les morceaux de cet appareil dans mon compte</button>
+ <div class="settings-bottom-actions">
+  <button id="deleteAccountBtn" class="delete-account-button" onclick="openDeleteAccountDialog()">Supprimer le compte</button>
+ </div>
+</main>
+<dialog id="profileDlg" class="profile-dialog">
+ <h2>Gérer mon compte</h2>
+ <p class="mut">Personnalise ton profil Strumi.</p>
+ <button type="button" id="profileAvatarPreview" class="profile-avatar-picker" aria-label="Changer la photo de profil" title="Changer la photo de profil"><span class="profile-avatar-picker-fallback">?</span><span class="profile-avatar-picker-plus" aria-hidden="true">＋</span></button>
+ <input id="profileAvatarInput" type="file" accept="image/*" hidden>
+ <label for="profileNickname">Pseudo</label>
+ <input id="profileNickname" type="text" minlength="3" maxlength="50" required autocomplete="nickname" placeholder="Ton pseudo (3 à 50 caractères)">
+ <label for="profileEmail">Adresse e-mail</label>
+ <input id="profileEmail" type="email" readonly>
+ <p id="profileStatus" class="auth-note" aria-live="polite"></p>
+ <div class="row"><button type="button" onclick="closeProfileDialog()">Annuler</button><button type="button" class="pri" id="saveProfileBtn" onclick="saveProfile()">Enregistrer</button></div>
+</dialog>
+<dialog id="deleteAccountDlg" class="delete-dialog">
+ <h2>Supprimer mon compte</h2>
+ <p>Cette action est définitive. Ton compte Strumi, tes morceaux, tes tablatures et tes fichiers média stockés dans Strumi seront supprimés.</p>
+ <p>Pour confirmer, écris exactement :</p>
+ <strong>Supprimer mon compte</strong>
+ <input id="deleteAccountPhrase" type="text" autocomplete="off" spellcheck="false" placeholder="Supprimer mon compte">
+ <p id="deleteAccountStatus" class="mut" aria-live="polite"></p>
+ <div class="row">
+  <button onclick="closeDeleteAccountDialog()">Annuler</button>
+  <button id="confirmDeleteAccountBtn" class="delete-account-button" onclick="confirmDeleteAccount()" disabled>Supprimer définitivement</button>
+ </div>
+</dialog>
 <dialog id="dlg">
  <h2 id="dt">Morceau</h2>
  <label>Titre</label><input id="f_t" autocomplete="off" oninput="suggest(this.value)"><div id="sug"></div><div class="mut" id="sugm"></div>
@@ -69,12 +259,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}label{display:block;font-size:13px;c
 </dialog>
 <dialog id="bk">
  <h2>Sauvegarde (texte)</h2>
- <p class="mut">Copie ce texte pour garder une sauvegarde des infos, tablatures écrites et liens. Les fichiers importés (images, mp3, mp4) ne sont pas inclus.</p>
+ <p class="mut">Exporter ou restaurer les morceaux, tablatures et fichiers importés. Les sauvegardes contenant des médias peuvent être volumineuses.</p>
  <textarea id="bkt" rows="8"></textarea>
  <div class="row sp"><button onclick="bk.close()">Fermer</button><button onclick="doExport()">Exporter</button><button class="pri" onclick="doImport()">Importer</button></div>
  <div id="bkm" class="mut"></div>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabase-config.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -82,13 +274,499 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dlg=$("#dlg"),bk=$("#bk");
 let db=null,songs=[],selId=null,editId=null,q="",fg="",ft="",sortBy="title",timer=null,warn="";
 
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open("repertoire-guitare",1);r.onupgradeneeded=()=>r.result.createObjectStore("songs",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+
+
+const authDlg=$("#authDlg");
+let supabaseClient=null,authUser=null,offlineUserId=null,syncing=false,syncQueue=Promise.resolve();
+let mergeSourceClient=null,mergeSourceAccessToken=null,mergePreviewData=null;
+
+function closeAccountMenu(){const menu=$("#accountMenu"),btn=$("#accountMenuBtn");if(!menu||!btn)return;menu.hidden=true;btn.setAttribute("aria-expanded","false")}
+function toggleAccountMenu(){const menu=$("#accountMenu"),btn=$("#accountMenuBtn");if(!menu||!btn||btn.hidden)return;const open=menu.hidden;menu.hidden=!open;btn.setAttribute("aria-expanded",String(open))}
+async function switchLoginAccount(){closeAccountMenu();await authSignOut()}
+document.addEventListener("click",event=>{const wrap=$("#accountMenuBtn")?.parentElement;if(wrap&&!wrap.contains(event.target))closeAccountMenu()});
+function toggleSideMenu(){if(!authUser)return;const open=!$("#sideMenu").classList.contains("open");$("#sideMenu").classList.toggle("open",open);$("#sideMenu").setAttribute("aria-hidden",String(!open));$("#menuBackdrop").hidden=!open;requestAnimationFrame(()=>$("#menuBackdrop").classList.toggle("open",open));$("#menuBtn").setAttribute("aria-expanded",String(open));document.body.classList.toggle("menu-open",open)}
+function closeSideMenu(){$("#sideMenu").classList.remove("open");$("#sideMenu").setAttribute("aria-hidden","true");$("#menuBackdrop").classList.remove("open");$("#menuBackdrop").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false");document.body.classList.remove("menu-open")}
+function goToSongList(){closeSideMenu();$("#accountSettingsPage").hidden=true;$(".app").hidden=false;back();$("#left").scrollIntoView({behavior:"smooth",block:"start"})}
+function goToSettings(){closeSideMenu();openAccountSettings()}
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){if($("#sideMenu").classList.contains("open"))closeSideMenu();closeAccountMenu()}});
+function openAuth(){if(!authUser)return;openAccountSettings()}
+function openAccountSettings(){if(!authUser)return;$("#settingsAccountStatus").textContent="Connecté avec "+(authUser.email||"Google");$(".app").hidden=true;$("#accountSettingsPage").hidden=false;window.scrollTo({top:0,behavior:"smooth"});refreshIdentitySettings()}
+function openProfileDialog(){
+ if(!authUser||!supabaseClient)return;
+ closeAccountMenu();pendingAvatarData=null;removeAvatarRequested=false;
+ const meta=authUser.user_metadata||{};
+ $("#profileNickname").value=meta.display_name||meta.nickname||"";
+ $("#profileEmail").value=authUser.email||"";
+ $("#profileAvatarInput").value="";$("#profileStatus").textContent="";
+ renderProfileAvatar(meta.avatar_data_url||"");
+ $("#profileDlg").showModal();
+}
+function renderProfileAvatar(src){
+ const el=$("#profileAvatarPreview");
+ const fallback=(($("#profileNickname").value.trim()[0]||authUser?.email?.[0]||"?").toUpperCase());
+ el.innerHTML=(src?'<img alt="" src="'+esc(src)+'">':'<span class="profile-avatar-picker-fallback">'+esc(fallback)+'</span>')+'<span class="profile-avatar-picker-plus" aria-hidden="true">＋</span>';
+}
+function closeProfileDialog(){$("#profileDlg").close()}
+let pendingAvatarData=null,removeAvatarRequested=false;
+$("#profileAvatarPreview").addEventListener("click",()=>$("#profileAvatarInput").click());
+$("#profileAvatarInput").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ if(!file.type.startsWith("image/")){$("#profileStatus").textContent="Choisis un fichier image.";return}
+ if(file.size>8*1024*1024){$("#profileStatus").textContent="L’image doit faire 8 Mo maximum.";event.target.value="";return}
+ try{
+  const bitmap=await createImageBitmap(file),canvas=document.createElement("canvas"),scale=Math.min(1,256/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  pendingAvatarData=canvas.toDataURL("image/jpeg",.78);removeAvatarRequested=false;renderProfileAvatar(pendingAvatarData);$("#profileStatus").textContent="Aperçu prêt. Enregistre pour appliquer la photo.";
+ }catch(error){$("#profileStatus").textContent="Impossible de lire cette image."}
+});
+async function saveProfile(){
+ if(!authUser||!supabaseClient)return;
+ const nickname=$("#profileNickname").value.trim();
+ if(nickname.length<3||nickname.length>50){$("#profileStatus").textContent="Le pseudo doit contenir entre 3 et 50 caractères.";$("#profileNickname").focus();return}
+ const btn=$("#saveProfileBtn");btn.disabled=true;$("#profileStatus").textContent="Enregistrement…";
+ try{
+  const data={...(authUser.user_metadata||{}),display_name:nickname};
+  if(pendingAvatarData)data.avatar_data_url=pendingAvatarData;
+  if(removeAvatarRequested)delete data.avatar_data_url;
+  const {data:result,error}=await supabaseClient.auth.updateUser({data});
+  if(error)throw error;
+  authUser=result.user||authUser;updateAuthUI(authUser);
+  pendingAvatarData=null;removeAvatarRequested=false;
+  $("#profileStatus").textContent="Profil enregistré.";
+  setTimeout(()=>{if($("#profileDlg").open)$("#profileDlg").close()},500);
+ }catch(error){$("#profileStatus").textContent="Enregistrement impossible : "+(error.message||"erreur inconnue")}
+ finally{btn.disabled=false}
+}
+function authConfigured(){return window.STRUMI_SUPABASE_URL&&window.STRUMI_SUPABASE_ANON_KEY&&!window.STRUMI_SUPABASE_URL.includes("VOTRE_PROJET")&&!window.STRUMI_SUPABASE_ANON_KEY.includes("VOTRE_CLE")}
+function authFeedback(message){$("#authMessage").textContent=message}
+function updateAuthUI(user){
+ authUser=user||null;offlineUserId=user?.id||null;
+ if(user){localStorage.setItem("strumi-last-user-id",user.id);document.body.classList.remove("auth-required");if(authDlg.open)authDlg.close();}
+ else{localStorage.removeItem("strumi-last-user-id");document.body.classList.add("auth-required");if(!user){$("#accountSettingsPage").hidden=true;$(".app").hidden=false;}}
+ $("#accountStatus").textContent=user?("Connecté : "+user.email):"Connexion requise";
+ $("#menuBtn").hidden=!user;
+ $("#accountMenuBtn").hidden=!user;
+ $("#accountMenuIdentity").textContent=user?.email||"Compte connecté";
+ const displayName=user?.user_metadata?.display_name||user?.user_metadata?.nickname||"";
+ const avatar=user?.user_metadata?.avatar_data_url||"";
+ $("#accountMenuBtn").innerHTML='<span class="account-name">'+esc(displayName||user?.email?.split("@")[0]||"Compte")+'</span><span class="account-pick" aria-hidden="true">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':'<span class="account-pick-fallback">'+esc((displayName[0]||user?.email?.[0]||"♪").toUpperCase())+'</span>')+'</span>';
+ $("#accountMenuBtn").title=displayName||user?.email||"Compte";
+ if(!user)closeAccountMenu();
+ $("#migrateBtn").hidden=!user;
+ $("#identitySettings").hidden=!user;
+ $("#accountMergeSettings").hidden=!user;
+ if(!user){mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;$("#confirmMergeBtn").hidden=true;$("#mergeStatus").textContent="";}
+ if(user){authFeedback("Connecté avec "+user.email+". Les morceaux de ce compte sont synchronisés.");refreshIdentitySettings()}
+}
+async function setupAuth(){
+ if(!authConfigured()||!window.supabase){offlineUserId=localStorage.getItem("strumi-last-user-id");$("#accountStatus").textContent=offlineUserId?"Compte local disponible hors connexion":"Connexion à configurer";return}
+ try{
+  supabaseClient=window.supabase.createClient(window.STRUMI_SUPABASE_URL,window.STRUMI_SUPABASE_ANON_KEY);
+  const {data:{session},error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  updateAuthUI(session?.user);
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+   if(event==="INITIAL_SESSION")return;
+   if(event==="PASSWORD_RECOVERY"){
+    $("#authUpdateBtn").hidden=false;
+    $("#authPassword").value="";
+    $("#authPassword").autocomplete="new-password";
+    authFeedback("Choisis un nouveau mot de passe d’au moins 8 caractères, puis valide.");
+    if(!authDlg.open)authDlg.showModal();
+    return;
+   }
+   const next=session?.user||null;
+   if(event==="SIGNED_OUT"){localStorage.removeItem("strumi-last-user-id");offlineUserId=null}
+   updateAuthUI(next);setTimeout(()=>switchAccount(next),0);
+  });
+ }catch(e){$("#accountStatus").textContent="Service de connexion indisponible";}
+}
+async function switchAccount(user){
+ if(db){db.close();db=null}
+ songs=[];selId=null;document.body.classList.remove("det");
+ authUser=user||null;await init();if(!user&&!authDlg.open)authDlg.showModal();
+}
+async function authSignIn(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
+ const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
+ if(!email||!password){authFeedback("Renseigne ton e-mail et ton mot de passe.");return}
+ const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+ authFeedback(error?error.message:"Connexion réussie.");if(!error){authDlg.close();document.body.classList.remove("auth-required");}
+}
+async function authSignUp(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
+ const email=$("#authEmail").value.trim(),password=$("#authPassword").value;
+ if(!email||password.length<8){authFeedback("Renseigne un e-mail et un mot de passe d’au moins 8 caractères.");return}
+ const {data,error}=await supabaseClient.auth.signUp({email,password});
+ authFeedback(error?error.message:(data.session?"Compte créé et connecté.":"Compte créé. Vérifie ta boîte mail pour confirmer l’adresse."));
+ if(!error&&data.session){authDlg.close();document.body.classList.remove("auth-required");}
+}
+async function authGoogle(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
+ const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.href.split("#")[0]}});
+ if(error)authFeedback(error.message);
+}
+async function refreshIdentitySettings(){
+ if(!authUser||!supabaseClient)return;
+ $("#identityStatus").textContent="Chargement des méthodes de connexion…";
+ const {data,error}=await supabaseClient.auth.getUserIdentities();
+ if(error){$("#identityStatus").textContent="Impossible de charger les méthodes : "+error.message;return}
+ const identities=data?.identities||[];
+ const providers=[...new Set(identities.map(x=>x.provider))];
+ $("#identityStatus").textContent="Méthodes liées : "+(providers.length?providers.map(p=>p==="email"?"E-mail":p==="google"?"Google":p).join(", "):"aucune identité détectée");
+ const hasGoogle=providers.includes("google");
+ $("#linkGoogleBtn").hidden=hasGoogle;
+ $("#unlinkGoogleBtn").hidden=!hasGoogle||identities.length<2;
+ $("#setPasswordBtn").textContent=providers.includes("email")?"Modifier mon mot de passe":"Ajouter un mot de passe";
+}
+async function linkGoogleIdentity(){
+ if(!authUser||!supabaseClient)return;
+ const {error}=await supabaseClient.auth.linkIdentity({provider:"google",options:{redirectTo:location.href.split("#")[0]}});
+ if(error)authFeedback("Liaison Google impossible : "+error.message);
+}
+async function unlinkGoogleIdentity(){
+ if(!authUser||!supabaseClient)return;
+ if(!confirm("Délier Google de ce compte ? Vérifie qu'une autre méthode de connexion fonctionne avant de continuer."))return;
+ const {data,error:loadError}=await supabaseClient.auth.getUserIdentities();
+ if(loadError){authFeedback("Impossible de lire les identités : "+loadError.message);return}
+ const identities=data?.identities||[],google=identities.find(x=>x.provider==="google");
+ if(!google){authFeedback("Aucune identité Google n'est liée.");return}
+ if(identities.length<2){authFeedback("Impossible de délier Google : ajoute d'abord une autre méthode de connexion.");return}
+ const {error}=await supabaseClient.auth.unlinkIdentity(google);
+ if(error){authFeedback("Déliaison impossible : "+error.message);return}
+ authFeedback("Google a été délié de ce compte.");refreshIdentitySettings();
+}
+async function previewAccountMerge(){
+ if(!authUser||!supabaseClient){$("#mergeStatus").textContent="Connecte-toi d'abord au compte qui recevra les morceaux.";return}
+ const password=$("#mergeSourcePassword").value;
+ if(!password){$("#mergeStatus").textContent="Renseigne le mot de passe de l'ancien compte e-mail.";return}
+ if(!window.supabase){$("#mergeStatus").textContent="Le service Supabase est indisponible.";return}
+ $("#previewMergeBtn").disabled=true;$("#confirmMergeBtn").hidden=true;
+ $("#mergeStatus").textContent="Vérification de l'ancien compte…";
+ try{
+  const sourceClient=window.supabase.createClient(window.STRUMI_SUPABASE_URL,window.STRUMI_SUPABASE_ANON_KEY,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  const {data,error}=await sourceClient.auth.signInWithPassword({email:authUser.email,password});
+  $("#mergeSourcePassword").value="";
+  if(error||!data?.session?.access_token)throw error||new Error("Impossible de vérifier l'ancien compte.");
+  if(data.user?.id===authUser.id)throw new Error("Ce mot de passe ouvre déjà le compte actuel : aucune fusion n'est nécessaire.");
+  if(String(data.user?.email||"").toLowerCase()!==String(authUser.email||"").toLowerCase())throw new Error("L'ancien compte doit utiliser la même adresse e-mail.");
+  mergeSourceClient=sourceClient;mergeSourceAccessToken=data.session.access_token;
+  const {data:preview,error:invokeError}=await supabaseClient.functions.invoke("merge-account-data",{body:{action:"preview",sourceAccessToken:mergeSourceAccessToken}});
+  if(invokeError)throw invokeError;
+  if(!preview?.ok)throw new Error(preview?.error||"Prévisualisation impossible.");
+  mergePreviewData=preview;
+  $("#mergeStatus").textContent="Prévisualisation : "+preview.sourceSongs+" morceau(x) dans l'ancien compte, "+preview.targetSongs+" dans le compte actuel. "+preview.toCopy+" morceau(x) à copier ; "+preview.idConflicts+" identifiant(s) à adapter. "+preview.sourceMediaFiles+" référence(s) de fichier média dans la source. Aucune donnée n'a été modifiée.";
+  $("#confirmMergeBtn").hidden=preview.toCopy===0;
+  if(preview.toCopy===0)$("#mergeStatus").textContent+=" Il n'y a aucun morceau restant à copier.";
+ }catch(e){
+  mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+  $("#mergeStatus").textContent="Prévisualisation impossible : "+(e.message||"erreur inconnue")+". Vérifie que la fonction serveur est déployée et que les deux adresses sont confirmées.";
+ }finally{$("#previewMergeBtn").disabled=false}
+}
+async function confirmAccountMerge(){
+ if(!authUser||!mergeSourceAccessToken||!mergePreviewData){$("#mergeStatus").textContent="Relance d'abord la vérification des deux comptes.";return}
+ if(!confirm("Copier "+mergePreviewData.toCopy+" morceau(x) de l'ancien compte vers le compte actuellement connecté ? Les données source resteront intactes."))return;
+ $("#confirmMergeBtn").disabled=true;$("#mergeStatus").textContent="Copie des morceaux et des médias en cours… Ne ferme pas cette fenêtre.";
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("merge-account-data",{body:{action:"copy",sourceAccessToken:mergeSourceAccessToken}});
+  if(error)throw error;
+  if(!data?.ok)throw new Error(data?.error||"La copie n'a pas été confirmée.");
+  mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+  $("#confirmMergeBtn").hidden=true;
+  $("#mergeStatus").textContent="Copie terminée : "+data.copied+" nouveau(x) morceau(x) copié(s), "+data.alreadyCopied+" déjà traité(s). Les données et le compte source sont conservés. Déconnecte-toi puis reconnecte-toi pour recharger la bibliothèque complète.";
+  await syncAccountLibrary();
+ }catch(e){
+  $("#mergeStatus").textContent="Copie interrompue : "+(e.message||"erreur inconnue")+". Les données source sont conservées. Tu peux refaire la prévisualisation puis relancer la copie ; elle est conçue pour être relançable.";
+ }finally{$("#confirmMergeBtn").disabled=false}
+}
+async function authReset(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas encore configurée. Consulte SUPABASE_SETUP.md.");return}
+ const email=$("#authEmail").value.trim();if(!email){authFeedback("Renseigne d’abord ton adresse e-mail.");return}
+ const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0]});
+ authFeedback(error?"Impossible d’envoyer le lien : "+error.message:"Si cette adresse possède un compte, un e-mail de réinitialisation va être envoyé.");
+}
+async function authUpdatePassword(){
+ if(!supabaseClient){authFeedback("La connexion n’est pas configurée.");return}
+ const password=!$("#accountSettingsPage").hidden?$("#accountNewPassword").value:$("#authPassword").value;
+ if(password.length<8){authFeedback("Le nouveau mot de passe doit contenir au moins 8 caractères.");return}
+ const {error}=await supabaseClient.auth.updateUser({password});
+ if(error){authFeedback("Mise à jour impossible : "+error.message);return}
+ $("#authUpdateBtn").hidden=true;$("#authPassword").value="";$("#accountNewPassword").value="";
+ $("#authPassword").autocomplete="current-password";
+ authFeedback("Mot de passe mis à jour.");
+ if(!$("#accountSettingsPage").hidden)$("#accountNewPassword").value="";else authDlg.close();
+}
+async function authSignOut(){
+ if(!supabaseClient)return;
+ const {error}=await supabaseClient.auth.signOut();
+ authFeedback(error?error.message:"Déconnexion effectuée.");if(!error){$("#accountSettingsPage").hidden=true;$(".app").hidden=false;if(!authDlg.open)authDlg.showModal();}
+}
+function openDeleteAccountDialog(){$("#deleteAccountPhrase").value="";$("#deleteAccountStatus").textContent="";$("#confirmDeleteAccountBtn").disabled=true;$("#deleteAccountDlg").showModal()}
+function closeDeleteAccountDialog(){$("#deleteAccountDlg").close()}
+$("#deleteAccountPhrase").addEventListener("input",()=>{$("#confirmDeleteAccountBtn").disabled=$("#deleteAccountPhrase").value!=="Supprimer mon compte"});
+async function deleteLocalAccountDatabase(userId){
+ if(db){db.close();db=null}
+ await new Promise((resolve,reject)=>{
+  const request=indexedDB.deleteDatabase("repertoire-guitare-"+userId);
+  request.onsuccess=()=>resolve();
+  request.onerror=()=>reject(request.error||new Error("La base locale n'a pas pu être supprimée."));
+  request.onblocked=()=>reject(new Error("La base locale est encore utilisée par un autre onglet. Ferme les autres onglets Strumi puis recharge l'application pour terminer le nettoyage."));
+ });
+}
+async function cleanupPendingLocalAccountDatabase(){
+ const userId=localStorage.getItem("strumi-pending-local-delete");
+ if(!userId)return;
+ // A crash may have happened after the server deletion but before local sign-out.
+ // Never reopen that deleted account's local library while cleanup is pending.
+ if(authUser?.id===userId){
+  authUser=null;offlineUserId=null;updateAuthUI(null);
+  if(supabaseClient)await supabaseClient.auth.signOut({scope:"local"});
+ }
+ try{await deleteLocalAccountDatabase(userId);localStorage.removeItem("strumi-pending-local-delete")}
+ catch(error){warn="Nettoyage local à terminer : "+(error.message||"ferme les autres onglets Strumi puis recharge l'application.")}
+}
+async function confirmDeleteAccount(){
+ if(!authUser||!supabaseClient||$("#deleteAccountPhrase").value!=="Supprimer mon compte")return;
+ const button=$("#confirmDeleteAccountBtn");button.disabled=true;button.textContent="Suppression en cours…";$("#deleteAccountStatus").textContent="Suppression du compte et de ses données…";
+ const userId=authUser.id;
+ try{
+  const {data,error}=await supabaseClient.functions.invoke("delete-account-data",{body:{confirmation:"Supprimer mon compte"}});
+  if(error)throw new Error(error.message||"La suppression a échoué.");
+  if(data?.error||data?.ok===false)throw new Error(data.error||"La suppression serveur n'a pas été confirmée.");
+  // Keep a retry marker so another tab holding the IndexedDB connection cannot
+  // make the already-deleted account's local copy silently remain forever.
+  localStorage.setItem("strumi-pending-local-delete",userId);
+  try{
+   await deleteLocalAccountDatabase(userId);
+   localStorage.removeItem("strumi-pending-local-delete");
+  }catch(localError){
+   await supabaseClient.auth.signOut({scope:"local"});
+   songs=[];selId=null;localStorage.removeItem("strumi-last-user-id");
+   authUser=null;offlineUserId=null;mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+   $("#deleteAccountDlg").close();$("#accountSettingsPage").hidden=true;$(".app").hidden=false;
+   updateAuthUI(null);await init();if(!authDlg.open)authDlg.showModal();
+   authFeedback("Compte supprimé côté serveur. Le nettoyage local reste en attente : "+(localError.message||"ferme les autres onglets Strumi puis recharge l'application."));
+   return;
+  }
+  songs=[];selId=null;localStorage.removeItem("strumi-last-user-id");
+  await supabaseClient.auth.signOut({scope:"local"});
+  authUser=null;offlineUserId=null;mergeSourceClient=null;mergeSourceAccessToken=null;mergePreviewData=null;
+  $("#deleteAccountDlg").close();$("#accountSettingsPage").hidden=true;$(".app").hidden=false;
+  updateAuthUI(null);await init();if(!authDlg.open)authDlg.showModal();
+ }catch(error){$("#deleteAccountStatus").textContent="Suppression impossible : "+(error.message||error);button.disabled=false;button.textContent="Supprimer définitivement"}
+}
+async function cloudSerialize(song){
+ const data={...song},uploadedPaths=[],obsoletePaths=[...(song.deletedStoragePaths||[])];
+ try{
+  if(data.tabImg instanceof Blob){
+   if(song.tabImgCloudSynced&&song.tabImgPath)data.tabImgPath=song.tabImgPath;
+   else{
+    const path=authUser.id+"/"+song.id+"/tab-image-"+uid();
+    const {error}=await supabaseClient.storage.from("song-media").upload(path,data.tabImg,{upsert:false,contentType:data.tabImg.type||"image/*"});
+    if(error)throw error;uploadedPaths.push(path);data.tabImgPath=path;
+    if(song.tabImgPath&&song.tabImgPath!==path)obsoletePaths.push(song.tabImgPath);
+   }
+  }
+  else if(!data.tabImgPath)delete data.tabImgPath;
+  delete data.tabImg;delete data.tabImgCloudSynced;delete data.deletedStoragePaths;delete data.syncConflict;delete data.syncConflictRemote;
+  data.media=(data.media||[]).map(m=>({...m}));
+  for(let i=0;i<data.media.length;i++){
+   const m=data.media[i],localMedia=song.media?.[i];
+   if(m.blob instanceof Blob){
+    if(localMedia?.cloudBlobSynced&&localMedia.storagePath){m.storagePath=localMedia.storagePath;delete m.blob}
+    else{
+     const oldPath=m.storagePath;
+     const path=authUser.id+"/"+song.id+"/media-"+uid();
+     const {error}=await supabaseClient.storage.from("song-media").upload(path,m.blob,{upsert:false,contentType:m.blob.type||"application/octet-stream"});
+     if(error)throw error;
+     uploadedPaths.push(path);m.storagePath=path;delete m.blob;
+     if(oldPath&&oldPath!==path)obsoletePaths.push(oldPath);
+    }
+   }
+   delete m.cloudBlobSynced;
+  }
+  return {data,uploadedPaths,obsoletePaths:[...new Set(obsoletePaths)]};
+ }catch(error){
+  if(uploadedPaths.length)await supabaseClient.storage.from("song-media").remove(uploadedPaths);
+  throw error;
+ }
+}
+async function cloudRestore(data){
+ const song={...data};
+ if(song.tabImgPath){
+  const {data:file,error}=await supabaseClient.storage.from("song-media").download(song.tabImgPath);
+  if(error)throw error;if(file){song.tabImg=file;song.tabImgCloudSynced=true}
+ }
+ // Les médias sont chargés à la demande : ne jamais télécharger les vidéos
+ // pendant l'ouverture de la bibliothèque (elles peuvent peser plusieurs centaines de Mo).
+ song.media=(song.media||[]).map(m=>({...m,cloudBlobSynced:!!m.storagePath}));
+ return song;
+}
+async function pushCloudSong(song){
+ if(!authUser||!supabaseClient)return {saved:false};
+ const serialized=await cloudSerialize(song),data=serialized.data;
+ let result;
+ try{
+  const {data:rpcData,error}=await supabaseClient.rpc("save_song_if_unchanged",{
+   p_id:song.id,p_data:data,p_expected_updated_at:song.cloudUpdatedAt||null
+  });
+  if(error)throw error;
+  result=Array.isArray(rpcData)?rpcData[0]:rpcData;
+ }catch(error){
+  if(serialized.uploadedPaths.length)await supabaseClient.storage.from("song-media").remove(serialized.uploadedPaths).catch(()=>{});
+  throw error;
+ }
+ if(!result?.saved){
+  if(serialized.uploadedPaths.length){
+   const {error:cleanupError}=await supabaseClient.storage.from("song-media").remove(serialized.uploadedPaths);
+   if(cleanupError)console.warn("Strumi: nettoyage des fichiers média en conflit à reprendre.",cleanupError);
+  }
+  delete song.syncConflictRemote;
+  const {data:remote,error:remoteError}=await supabaseClient.from("songs").select("data,updated_at").eq("id",song.id).maybeSingle();
+  song.syncConflict=true;song.syncPending=true;
+  if(!remoteError&&remote?.data&&remote?.updated_at)song.syncConflictRemote={data:remote.data,updated_at:remote.updated_at};
+  await tx("readwrite",st=>st.put(song));
+  return {saved:false,conflict:true};
+ }
+ song.cloudUpdatedAt=result.updated_at;
+ song.updatedAt=Date.parse(result.updated_at)||Date.now();
+ song.syncPending=false;song.syncConflict=false;
+ if(data.tabImgPath){song.tabImgPath=data.tabImgPath;if(song.tabImg instanceof Blob)song.tabImgCloudSynced=true}
+ song.media=(song.media||[]).map((m,i)=>({...m,...(data.media?.[i]?.storagePath?{storagePath:data.media[i].storagePath,cloudBlobSynced:m.blob instanceof Blob}: {})}));
+ const activePaths=[data.tabImgPath,...(data.media||[]).map(m=>m.storagePath)].filter(Boolean);
+ const obsolete=serialized.obsoletePaths.filter(path=>!activePaths.includes(path));
+ song.deletedStoragePaths=obsolete;
+ await tx("readwrite",st=>st.put(song));
+ if(obsolete.length){
+  const {error:removeError}=await supabaseClient.storage.from("song-media").remove(obsolete);
+  if(removeError){
+   warn="Morceau synchronisé, mais certains anciens fichiers média restent à nettoyer. La suppression sera retentée automatiquement.";
+   await tx("readwrite",st=>st.put(song));renderDetail();
+  }else{
+   song.deletedStoragePaths=[];
+   await tx("readwrite",st=>st.put(song));
+  }
+ }
+ return {saved:true};
+}
+function queueCloudSong(song){
+ syncQueue=syncQueue.then(()=>pushCloudSong(song)).then(result=>{
+  if(result?.conflict){warn="Conflit de synchronisation : une version plus récente existe sur un autre appareil. Ta version locale est conservée et n'a pas écrasé la version distante.";renderList();renderDetail()}
+  else if(result?.saved&&warn.startsWith("Conflit de synchronisation")){warn="";renderList();renderDetail()}
+ }).catch(e=>{warn="Synchronisation en attente : "+(e.message||"connexion indisponible");renderDetail()});
+}
+async function resolveSongConflict(choice){
+ const song=cur(),remote=song?.syncConflictRemote;
+ if(!song||!remote||!["local","cloud"].includes(choice))return;
+ try{
+  if(choice==="cloud"){
+   const restored=await cloudRestore(remote.data);
+   restored.updatedAt=Date.parse(remote.updated_at)||Date.now();restored.cloudUpdatedAt=remote.updated_at;restored.syncPending=false;restored.syncConflict=false;
+   await tx("readwrite",st=>st.put(restored));
+   songs=songs.map(item=>item.id===song.id?restored:item);
+   warn="Version cloud récupérée sur cet appareil.";
+  }else{
+   song.cloudUpdatedAt=remote.updated_at;delete song.syncConflictRemote;song.syncConflict=false;song.syncPending=true;
+   await tx("readwrite",st=>st.put(song));
+   warn="Version locale choisie. Envoi de cette version vers le cloud…";
+   queueCloudSong(song);
+  }
+  renderList();renderDetail();
+ }catch(error){warn="Résolution du conflit impossible : "+(error.message||"erreur");renderDetail()}
+}
+window.addEventListener("online",()=>{if(authUser&&supabaseClient)syncAccountLibrary()});
+async function removeCloudSong(row){
+ const paths=[];
+ if(row?.data?.tabImgPath)paths.push(row.data.tabImgPath);
+ for(const m of row?.data?.media||[])if(m.storagePath)paths.push(m.storagePath);
+ if(paths.length){const {error}=await supabaseClient.storage.from("song-media").remove(paths);if(error)throw error}
+ const {error}=await supabaseClient.from("songs").delete().eq("id",row.id);
+ if(error)throw error;
+}
+async function syncAccountLibrary(){
+ if(!authUser||!supabaseClient||syncing)return;
+ syncing=true;
+ try{
+  await syncQueue;
+  const pendingDeletes=await txStore("deleted","readonly",st=>st.getAll())||[];
+  for(const item of pendingDeletes){
+   const {data:row,error}=await supabaseClient.from("songs").select("id,data").eq("id",item.id).maybeSingle();
+   if(error)throw error;
+   if(row)await removeCloudSong(row);
+   await txStore("deleted","readwrite",st=>st.delete(item.id));
+  }
+  const rows=[];
+  for(let offset=0;;offset+=1000){
+   const {data:page,error}=await supabaseClient.from("songs").select("id,data,updated_at").order("id").range(offset,offset+999);
+   if(error)throw error;
+   rows.push(...(page||[]));
+   if(!page||page.length<1000)break;
+  }
+  const local=songs.slice(),byId=new Map(local.map(s=>[s.id,s]));
+  for(const row of rows){
+   const localSong=byId.get(row.id),cloudTime=Date.parse(row.updated_at||0);
+   if(localSong&&localSong.syncPending){
+    const pushed=await pushCloudSong(localSong);
+    if(pushed?.conflict)warn="Conflit de synchronisation : une version plus récente existe sur un autre appareil. Ta version locale est conservée ; aucune version n'a été écrasée.";
+    continue;
+   }
+   if(localSong&&localSong.cloudUpdatedAt===row.updated_at){
+    if(localSong.deletedStoragePaths?.length)await pushCloudSong(localSong);
+    continue;
+   }
+   const restored=await cloudRestore(row.data);restored.updatedAt=cloudTime||Date.now();restored.cloudUpdatedAt=row.updated_at;restored.syncPending=false;restored.syncConflict=false;
+   await tx("readwrite",st=>st.put(restored));byId.set(row.id,restored);
+  }
+  for(const s of local)if(!rows.some(r=>r.id===s.id)&&s.syncPending){
+   const pushed=await pushCloudSong(s);
+   if(pushed?.conflict)warn="Conflit de synchronisation : un morceau portant le même identifiant existe déjà dans le cloud. Ta copie locale est conservée.";
+  }
+  songs=[...byId.values()];
+  if(!warn.startsWith("Conflit de synchronisation"))warn="";
+  renderList();renderDetail();
+ }catch(e){warn="Synchronisation à reprendre : "+(e.message||"");renderList();renderDetail()}
+ finally{
+  syncing=false;
+  // Edits made while the initial cloud snapshot was loading are flushed afterward.
+  for(const pending of songs.filter(s=>(s.syncPending&&!s.syncConflict)||s.deletedStoragePaths?.length))queueCloudSong(pending);
+ }
+}
+async function migrateGuestLibrary(){
+ if(!authUser||!supabaseClient)return;
+ try{
+  const guest=await openDB("repertoire-guitare");
+  const items=await new Promise((resolve,reject)=>{
+   const t=guest.transaction("songs","readonly"),r=t.objectStore("songs").getAll();
+   r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);
+  });
+  guest.close();
+  if(!items.length){authFeedback("Aucun morceau local à importer.");return}
+  if(!confirm("Importer "+items.length+" morceau(x) de cette bibliothèque locale dans ton compte ?"))return;
+  for(const s of items){
+   const copy={...s,media:(s.media||[]).map(m=>({...m}))};
+   await tx("readwrite",st=>st.put(copy));await pushCloudSong(copy);
+   if(!songs.some(x=>x.id===copy.id))songs.push(copy);
+  }
+  renderList();renderDetail();authFeedback(items.length+" morceau(x) importé(s) dans ton compte.");
+ }catch(e){authFeedback("Import impossible : "+(e.message||"erreur"))}
+}
+
+function openDB(name="repertoire-guitare"){return new Promise((res,rej)=>{const r=indexedDB.open(name,2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("songs"))d.createObjectStore("songs",{keyPath:"id"});if(!d.objectStoreNames.contains("deleted"))d.createObjectStore("deleted",{keyPath:"id"})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error)})}
+function txStore(name,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(name,mode),o=fn(t.objectStore(name));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
 function tx(mode,fn){return new Promise((res,rej)=>{const t=db.transaction("songs",mode);const o=fn(t.objectStore("songs"));t.oncomplete=()=>res(o&&o.result);t.onerror=()=>rej(t.error)})}
-async function persist(s){if(!db)return;try{await tx("readwrite",st=>st.put(s))}catch(e){warn="Enregistrement impossible (espace plein ?)";renderDetail()}}
+async function persist(s){
+ if(!db)return;
+ s.updatedAt=Date.now();if(authUser||offlineUserId)s.syncPending=true;
+ try{await tx("readwrite",st=>st.put(s));if(authUser&&!syncing)queueCloudSong(s)}
+ catch(e){warn="Enregistrement impossible (espace plein ?)";renderDetail()}
+}
 async function init(){
- try{db=await openDB();songs=await tx("readonly",st=>st.getAll())||[]}
+ try{db=await openDB(authUser?"repertoire-guitare-"+authUser.id:offlineUserId?"repertoire-guitare-"+offlineUserId:"repertoire-guitare");songs=await tx("readonly",st=>st.getAll())||[]}
  catch(e){db=null;warn="Le stockage du navigateur est indisponible : les données seront perdues à la fermeture."}
  renderList();renderDetail();
+ // Afficher immédiatement la bibliothèque. La synchronisation cloud continue en arrière-plan.
+ if(authUser)syncAccountLibrary();
 }
 const tagsOf=s=>s.tags||[];
 function renderList(){
@@ -101,13 +779,28 @@ function renderList(){
  const k=q.trim().toLowerCase();
  let l=songs.filter(s=>(!fg||s.genre===fg)&&(!ft||tagsOf(s).includes(ft))&&(!k||[s.title,s.artist,s.genre,...tagsOf(s)].join(" ").toLowerCase().includes(k)));
  l.sort((a,b)=>sortBy==="added"?b.added-a.added:(a[sortBy]||"").localeCompare(b[sortBy]||"","fr",{sensitivity:"base"}));
- $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" onclick="pick('${s.id}')"><b>${esc(s.title)}</b><span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
+ $("#list").innerHTML=l.map(s=>`<div class="song ${s.id===selId?"sel":""}" data-song-id="${esc(s.id)}"><b>${esc(s.title)}</b>${s.syncConflict?'<span class="chip">Conflit à résoudre</span>':""}<span class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</span><div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div></div>`).join("")||`<p class="mut">${songs.length?"Aucun résultat.":"Aucun morceau pour l’instant. Clique sur « + Ajouter »."}</p>`;
+ $("#list").querySelectorAll(".song[data-song-id]").forEach(node=>node.addEventListener("click",()=>pick(node.dataset.songId)));
  $("#count").textContent=songs.length?`${l.length} / ${songs.length} morceau${songs.length>1?"x":""}`:"";
 }
-function pick(id){selId=id;document.body.classList.add("det");renderList();renderDetail()}
-function back(){document.body.classList.remove("det");selId=null;renderList();renderDetail()}
+function pick(id){selId=id;document.body.classList.add("det");$(".app").classList.add("has-selection");renderList();renderDetail()}
+function editCurrentSong(){if(selId)openForm(selId)}
+function back(){document.body.classList.remove("det");$(".app").classList.remove("has-selection");selId=null;renderList();renderDetail()}
 const cur=()=>songs.find(s=>s.id===selId);
 
+function conflictFields(version){
+ const media=(version.media||[]).map(item=>[item.kind,item.name].filter(Boolean).join(" · ")).filter(Boolean);
+ let tablature="Aucune tablature";
+ if((version.tabMode||"text")==="text")tablature=version.tabText||"Texte de tablature vide";
+ else if(version.tabMode==="url")tablature=version.tabUrl||"Aucun lien renseigné";
+ else if(version.tabMode==="img")tablature=(version.tabImg||version.tabImgPath)?"Image de tablature présente":"Aucune image importée";
+ return [["Titre",version.title||"—"],["Artiste",version.artist||"—"],["Genre",version.genre||"—"],["Tags",(version.tags||[]).join(", ")||"Aucun"],["Tablature",tablature],["Audio / vidéo",media.length?media.join("\n"):"Aucun média"]];
+}
+function renderConflictVersion(label,device,version,updatedAt,otherVersion,choice){
+ const fields=conflictFields(version),other=new Map(conflictFields(otherVersion).map(([name,value])=>[name,value]));
+ const date=updatedAt?new Date(updatedAt).toLocaleString("fr-FR"):"Date inconnue";
+ return '<section class="conflict-version"><h3>'+label+'</h3><div class="conflict-device">'+device+' · '+esc(date)+'</div>'+fields.map(([name,value])=>'<div class="conflict-field '+(other.get(name)!==value?'different':'')+'"><strong>'+name+(other.get(name)!==value?' · différent':'')+'</strong><div class="conflict-field-value">'+esc(value)+'</div></div>').join('')+'<button class="'+(choice==="local"?'pri':'')+'" onclick="resolveSongConflict(\''+choice+'\')">'+(choice==="local"?'Garder ma version':'Utiliser la version cloud')+'</button></section>';
+}
 function renderDetail(){
  const s=cur(),el=$("#right");
  if(!s){el.innerHTML=`<div class="card mut">Sélectionne un morceau pour voir sa tablature et ses enregistrements.${warn?`<p>⚠️ ${esc(warn)}</p>`:""}</div>`;return}
@@ -115,40 +808,87 @@ function renderDetail(){
  let tab="";
  if(m==="text")tab=`<textarea class="tab" id="tabtxt" spellcheck="false" placeholder="e|-----0-----\nB|---1---1---\nG|-0-------0-\nD|-----------\nA|-----------\nE|-----------" oninput="typeTab(this.value)">${esc(s.tabText||"")}</textarea><div class="mut">Enregistrement automatique.</div>`;
  if(m==="img")tab=(s.tabImg?`<img class="tab" id="tabimg" alt="Tablature">`:`<p class="mut">Aucune image importée.</p>`)+`<div class="row sp"><input type="file" accept="image/*" onchange="setImg(this.files[0])">${s.tabImg?`<button onclick="rmImg()">Retirer l’image</button>`:""}</div>`;
- if(m==="url"){const sq=encodeURIComponent(`${s.title} ${s.artist} tab`);
-  tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${s.tabUrl?`<a href="${esc(s.tabUrl)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
+ if(m==="url"){const sq=encodeURIComponent(`${s.title} ${s.artist} tab`),tabLink=safeHttpUrl(s.tabUrl);
+  tab=`<div class="row"><input id="taburl" placeholder="https://… (lien vers la tablature)" value="${esc(s.tabUrl||"")}"><button onclick="setUrl()" style="flex:0 0 auto">OK</button></div><div class="row sp">${tabLink?`<a href="${esc(tabLink)}" target="_blank" rel="noopener noreferrer">Ouvrir la tablature ↗</a>`:s.tabUrl?'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>':""}<a href="https://www.google.com/search?q=${sq}" target="_blank" rel="noopener noreferrer">Chercher « ${esc(s.title)} tab » sur le web ↗</a></div><p class="mut">Les sites de tablatures s’ouvrent dans un nouvel onglet (ils ne peuvent pas être intégrés ici).</p>`}
  const media=(s.media||[]).map((x,i)=>{
   let p="";
-  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<video controls data-i="${i}"></video>`:`<audio controls data-i="${i}"></audio>`;
-  else{const id=ytId(x.url);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)} ↗</a>`}
+  if(x.blob)p=(x.blob.type||"").startsWith("video")?`<button type="button" data-video-preview="${i}">Lire la vidéo</button><div data-video-container="${i}"></div>`:`<audio controls preload="none" data-i="${i}"></audio>`;
+  else if(x.storagePath)p=`<button type="button" data-cloud-media-preview="${i}">${(x.name||"").match(/\\.(mp3|wav|m4a|aac|ogg)$/i)?"Lire l'audio":"Lire la vidéo"}</button><div data-video-container="${i}"></div>`;
+  else{const safeUrl=safeHttpUrl(x.url),id=ytId(safeUrl);p=id?`<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mut">Ouvrir sur YouTube ↗</a>`:safeUrl?`<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(safeUrl)} ↗</a>`:'<span class="mut">Lien ignoré : seuls les liens HTTP(S) sont autorisés.</span>'}
   return `<div class="media"><div class="head"><span><span class="chip g">${esc(x.kind)}</span> ${esc(x.name)}</span><button onclick="rmMedia(${i})">Supprimer</button></div>${p}</div>`}).join("");
  el.innerHTML=`<div class="card">
- <div class="head"><button class="back" onclick="back()">← Liste</button><span style="flex:1"></span><button onclick="openForm('${s.id}')">Modifier</button> <button id="del" onclick="delSong()" style="margin-left:6px">Supprimer</button></div>
+ <div class="head"><button class="back" onclick="back()">← Liste</button><span style="flex:1"></span><button onclick="editCurrentSong()">Modifier</button> <button id="del" onclick="delSong()" style="margin-left:6px">Supprimer</button></div>
  <h1>${esc(s.title)}</h1><div class="mut">${esc(s.artist)}${s.genre?" · "+esc(s.genre):""}</div>
  <div>${tagsOf(s).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
  ${warn?`<p>⚠️ ${esc(warn)}</p>`:""}
+ ${s.syncConflict?`<div class="card"><strong>Conflit de synchronisation</strong><p>Deux versions différentes de ce morceau ont été enregistrées. Compare-les avant de choisir laquelle conserver. Les champs qui diffèrent sont mis en évidence.</p>${s.syncConflictRemote?`<div class="conflict-versions">${renderConflictVersion("Version locale","Cet appareil",s,s.updatedAt,s.syncConflictRemote.data,"local")}${renderConflictVersion("Version cloud","Autre appareil",s.syncConflictRemote.data,s.syncConflictRemote.updated_at,s,"cloud")}</div>`:'<p class="mut">La version distante ne peut pas être récupérée automatiquement. Exporte ta bibliothèque avant toute autre manipulation.</p>'}</div>`:""}
  <h2 class="sp">Tablature</h2>
  <div class="seg"><button class="${m==="text"?"on":""}" onclick="setMode('text')">Écrire</button><button class="${m==="img"?"on":""}" onclick="setMode('img')">Image</button><button class="${m==="url"?"on":""}" onclick="setMode('url')">Lien web</button></div>
  ${tab}
- <h2 class="sp">Audio / vidéo</h2>
- ${media||'<p class="mut">Rien d’ajouté pour l’instant.</p>'}
- <div class="media"><div class="row"><select id="mk"><option>Original</option><option>Ma version</option></select><input type="file" id="mf" accept="audio/*,video/*" onchange="addFile(this.files[0])"></div>
- <div class="row sp" style="margin-top:8px"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🔎 Trouver sur YouTube ↗</a><a href="https://music.youtube.com/search?q=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🎵 YouTube Music ↗</a></div><p class="mut" style="margin:6px 0">Copie le lien de la vidéo trouvée, puis colle-le ici :</p><div class="row"><input id="mu" placeholder="Lien YouTube (ou autre)"><button onclick="pasteUrl()" style="flex:0 0 auto">📋 Coller</button><button onclick="addUrl()" style="flex:0 0 auto">Ajouter</button></div></div>
+ ${media?'<h2 class="sp">Médias déjà associés</h2>'+media:''}
+ <h2 class="sp">Retrouver ce morceau</h2>
+ <div class="row">
+  <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🔎 Rechercher sur YouTube ↗</a>
+  <a href="https://music.youtube.com/search?q=${encodeURIComponent(s.title+' '+s.artist)}" target="_blank" rel="noopener noreferrer">🎵 Rechercher sur YouTube Music ↗</a>
+ </div>
  </div>`;
  if(m==="img"&&s.tabImg)$("#tabimg").src=URL.createObjectURL(s.tabImg);
- el.querySelectorAll("[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
+ el.querySelectorAll("audio[data-i]").forEach(n=>n.src=URL.createObjectURL(s.media[n.dataset.i].blob));
+ const mountMediaPlayer=(index,button)=>{
+  const item=s.media[index],container=el.querySelector('[data-video-container="'+index+'"]');
+  if(!item||!container)return;
+  const isVideo=(item.blob?.type||"").startsWith("video")||/\\.(mp4|webm|mov|m4v)$/i.test(item.name||"");
+  const player=document.createElement(isVideo?"video":"audio");player.controls=true;player.preload="metadata";player.playsInline=true;player.style.width="100%";player.style.borderRadius="8px";
+  if(item.blob)player.src=URL.createObjectURL(item.blob);
+  else if(item.storagePath){
+   button.disabled=true;button.textContent="Préparation du média…";
+   supabaseClient.storage.from("song-media").createSignedUrl(item.storagePath,3600).then(({data,error})=>{
+    if(error)throw error;if(!data?.signedUrl)throw new Error("Lien de lecture indisponible.");
+    player.src=data.signedUrl;container.replaceChildren(player);button.remove();
+   }).catch(error=>{button.disabled=false;button.textContent="Réessayer la lecture";warn="Lecture impossible : "+(error.message||"erreur");renderDetail()});
+   return;
+  }else return;
+  container.replaceChildren(player);button.remove();
+ };
+ el.querySelectorAll("[data-video-preview]").forEach(button=>button.addEventListener("click",()=>mountMediaPlayer(Number(button.dataset.videoPreview),button)));
+ el.querySelectorAll("[data-cloud-media-preview]").forEach(button=>button.addEventListener("click",()=>mountMediaPlayer(Number(button.dataset.cloudMediaPreview),button)));
+}
+function safeHttpUrl(value){
+ try{const url=new URL(String(value||""));return url.protocol==="http:"||url.protocol==="https:"?url.href:""}
+ catch{return ""}
 }
 function ytId(u){const m=String(u||"").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/);return m&&m[1]}
 function typeTab(v){const s=cur();s.tabText=v;clearTimeout(timer);timer=setTimeout(()=>persist(s),400)}
 function setMode(m){const s=cur();s.tabMode=m;persist(s);renderDetail()}
-function setImg(f){if(!f)return;const s=cur();s.tabImg=f;persist(s);renderDetail()}
-function rmImg(){const s=cur();delete s.tabImg;persist(s);renderDetail()}
-function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;s.tabUrl=u;persist(s);renderDetail()}
-function addFile(f){if(!f)return;const s=cur();(s.media=s.media||[]).push({kind:$("#mk").value,name:f.name,blob:f});persist(s);renderDetail()}
-function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});persist(s);renderDetail()}
-function rmMedia(i){const s=cur();s.media.splice(i,1);persist(s);renderDetail()}
+function setImg(f){if(!f)return;const s=cur();s.tabImg=f;s.tabImgCloudSynced=false;persist(s);renderDetail()}
+function rmImg(){const s=cur();if(s.tabImgPath)(s.deletedStoragePaths||=[]).push(s.tabImgPath);delete s.tabImg;delete s.tabImgPath;delete s.tabImgCloudSynced;persist(s);renderDetail()}
+function setUrl(){const s=cur();let u=$("#taburl").value.trim();if(u&&!/^https?:\/\//i.test(u))u="https://"+u;const safe=safeHttpUrl(u);if(u&&!safe){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}s.tabUrl=safe;warn="";persist(s);renderDetail()}
+async function addFile(input){
+ if(input)input.value="";
+ warn="L’ajout de fichiers audio et vidéo personnels n’est plus disponible.";
+ renderDetail();
+}
+function addUrl(){const s=cur();let u=$("#mu").value.trim();if(!u)return;if(!/^https?:\/\//i.test(u))u="https://"+u;u=safeHttpUrl(u);if(!u){warn="Lien refusé : seuls les liens HTTP(S) sont autorisés.";renderDetail();return}(s.media=s.media||[]).push({kind:$("#mk").value,name:ytId(u)?"Vidéo YouTube":"Lien",url:u});warn="";persist(s);renderDetail()}
+async function rmMedia(i){
+ const s=cur();if(!s||!s.media?.[i])return;
+ const button=$("#right .media:nth-of-type("+(i+1)+") button");
+ if(button)button.disabled=true;
+ const [removed]=s.media.splice(i,1);
+ if(removed?.storagePath)(s.deletedStoragePaths||=[]).push(removed.storagePath);
+ s.updatedAt=Date.now();if(authUser||offlineUserId)s.syncPending=true;
+ try{
+  await tx("readwrite",st=>st.put(s));
+  warn="Média supprimé de la fiche.";
+  renderDetail();
+  if(authUser&&!syncing)queueCloudSong(s);
+ }catch(error){
+  s.media.splice(i,0,removed);
+  warn="Suppression impossible : "+(error.message||"erreur de stockage");
+  renderDetail();
+ }
+}
 function delSong(){const b=$("#del");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer ?";b.className="pri";return}
- const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));back()}
+ const id=selId;songs=songs.filter(x=>x.id!==id);if(db)tx("readwrite",st=>st.delete(id));if((authUser||offlineUserId)&&db){txStore("deleted","readwrite",st=>st.put({id,deletedAt:Date.now()})).then(()=>syncAccountLibrary()).catch(e=>{warn="Suppression en attente de synchronisation.";renderDetail()})}back()}
 
 function openForm(id){
  editId=id||null;const s=songs.find(x=>x.id===id)||{};
@@ -162,7 +902,7 @@ function saveForm(){
  let s=songs.find(x=>x.id===editId);
  if(!s){s={id:uid(),added:Date.now(),media:[],tabMode:"text"};songs.push(s)}
  Object.assign(s,{title,artist:$("#f_a").value.trim(),genre:$("#f_g").value.trim(),tags});
- persist(s);dlg.close();selId=s.id;document.body.classList.add("det");renderList();renderDetail();
+ persist(s);dlg.close();selId=s.id;document.body.classList.add("det");$(".app").classList.add("has-selection");renderList();renderDetail();
 }
 let sugT=null,sugAbort=null,sugItems=[];
 const GENRES={"Alternative":"Alternatif","Alternative Rock":"Rock alternatif","Indie Rock":"Rock indé","Hard Rock":"Hard rock","Hip-Hop/Rap":"Rap","R&B/Soul":"R&B / Soul","Electronic":"Électro","Metal":"Métal","Classical":"Classique","Singer/Songwriter":"Folk","Variété française":"Chanson française","French Pop":"Chanson française","Chanson française":"Chanson française","Latin":"Latino","Soundtrack":"Bande originale","K-Pop":"K-pop","Rock":"Rock","Pop":"Pop","Folk":"Folk","Blues":"Blues","Jazz":"Jazz","Reggae":"Reggae","Country":"Country","Punk":"Punk","Dance":"Dance"};
@@ -195,14 +935,49 @@ function suggest(v){
 function applySug(i){const o=sugItems[i];if(!o)return;$("#f_t").value=o.title;$("#f_a").value=o.artist;$("#f_g").value=o.genre;$("#sug").innerHTML="";$("#sugm").textContent="Champs remplis, tu peux les modifier.";}
 function pasteUrl(){navigator.clipboard.readText().then(t=>{$("#mu").value=t.trim();if(ytId(t))addUrl()}).catch(()=>$("#mu").focus())}
 function openBackup(){$("#bkm").textContent="";$("#bkt").value="";bk.showModal()}
-function doExport(){$("#bkt").value=JSON.stringify(songs.map(s=>({title:s.title,artist:s.artist,genre:s.genre,tags:s.tags,tabText:s.tabText,tabUrl:s.tabUrl,media:(s.media||[]).filter(m=>m.url)})));$("#bkt").select()}
-function doImport(){
- try{const a=JSON.parse($("#bkt").value);if(!Array.isArray(a))throw 0;
-  a.forEach(o=>{if(!o||!o.title)return;const s={id:uid(),added:Date.now(),tabMode:o.tabText?"text":o.tabUrl?"url":"text",title:o.title,artist:o.artist||"",genre:o.genre||"",tags:o.tags||[],tabText:o.tabText||"",tabUrl:o.tabUrl||"",media:o.media||[]};songs.push(s);persist(s)});
-  $("#bkm").textContent=`${a.length} morceau(x) importé(s).`;renderList();
- }catch(e){$("#bkm").textContent="Texte invalide."}
+async function blobToBackup(blob){
+ const bytes=new Uint8Array(await blob.arrayBuffer());let binary="";
+ for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ return {type:blob.type||"application/octet-stream",base64:btoa(binary)};
 }
-init();
+function backupToBlob(data){
+ const binary=atob(data.base64),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:data.type||"application/octet-stream"});
+}
+async function doExport(){
+ try{
+  const out=[];
+  for(const s of songs){
+   const item={...s,tabImg:s.tabImg instanceof Blob?await blobToBackup(s.tabImg):null,media:[]};
+   for(const m of s.media||[])item.media.push({...m,blob:m.blob instanceof Blob?await blobToBackup(m.blob):null,storagePath:undefined});
+   delete item.tabImgPath;delete item.syncPending;
+   out.push(item);
+  }
+  $("#bkt").value=JSON.stringify(out);$("#bkt").select();$("#bkm").textContent="Sauvegarde prête. Copie le contenu et conserve-le en lieu sûr.";
+ }catch(e){$("#bkm").textContent="Export impossible : "+(e.message||"erreur")}
+}
+async function doImport(){
+ try{
+  const a=JSON.parse($("#bkt").value);if(!Array.isArray(a))throw new Error("Le fichier doit contenir une liste de morceaux.");
+  let count=0;
+  for(const o of a){
+   if(!o||!o.title)continue;
+   const s={...o,id:uid(),added:o.added||Date.now(),media:[]};
+   if(o.tabImg?.base64)s.tabImg=backupToBlob(o.tabImg);else delete s.tabImg;
+   delete s.tabImgPath;delete s.syncPending;delete s.updatedAt;
+   for(const m of o.media||[]){
+    const item={...m};delete item.storagePath;
+    if(m.blob?.base64)item.blob=backupToBlob(m.blob);else delete item.blob;
+    s.media.push(item);
+   }
+   songs.push(s);await persist(s);count++;
+  }
+  $("#bkm").textContent=`${count} morceau(x) importé(s), médias inclus.`;renderList();
+ }catch(e){$("#bkm").textContent="Import impossible : "+(e.message||"JSON invalide")}
+}
+(async()=>{await setupAuth();await cleanupPendingLocalAccountDatabase();await init();document.body.classList.remove("auth-pending");if(!authUser){document.body.classList.add("auth-required");if(!authDlg.open)authDlg.showModal()}else{document.body.classList.remove("auth-required")}})();
+authDlg.addEventListener("cancel",event=>{if(!authUser)event.preventDefault()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
 </script>
 </body>

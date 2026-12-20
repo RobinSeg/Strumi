@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Strumi, le carnet de tous tes morceaux à la guitare</title>
-<meta name="description" content="Strumi range tous les morceaux que tu as appris à la guitare : tablatures, enregistrements, vidéos, tags. Gratuit, s’installe comme une application.">
+<meta name="description" content="Strumi range tous les morceaux que tu as appris à la guitare : tablatures, liens YouTube, genres et tags. Gratuit, s’installe comme une application.">
+<meta name="application-name" content="Strumi">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Strumi">
+<meta property="og:title" content="Strumi — Ton répertoire de guitare">
+<meta property="og:description" content="Retrouve tous tes morceaux de guitare, leurs tablatures et tes notes au même endroit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14122b">
 <link rel="manifest" href="manifest.webmanifest">
@@ -53,7 +58,7 @@ footer{padding:30px 0 calc(30px + env(safe-area-inset-bottom,0px));color:var(--m
  <header><div class="logo"><img src="icons/icon-192.png" alt="">Strumi</div></header>
  <div>
   <h1>Tous les morceaux que tu as appris, au même endroit.</h1>
-  <p>Strumi est le carnet de ton répertoire de guitare. Tu notes chaque morceau, tu gardes sa tablature et tes enregistrements, et tu le retrouves en deux secondes.</p>
+  <p>Strumi est le carnet de ton répertoire de guitare. Tu notes chaque morceau, tu conserves sa tablature et tes liens vidéo, et tu le retrouves en deux secondes.</p>
   <div class="btns"><button class="btn main" id="install">Installer l’application</button><a class="btn" href="app/">Ouvrir Strumi</a></div>
  </div>
  <div aria-hidden="true">
@@ -74,7 +79,7 @@ E|-----------------|</pre>
   <div><h3>Un répertoire bien rangé</h3><p>Titre, artiste, genre, et tes propres tags : « facile », « fingerpicking », « soirée »…</p></div>
   <div><h3>Retrouver vite</h3><p>Cherche, filtre par genre ou par tag, trie par titre, artiste ou date d’ajout.</p></div>
   <div><h3>La tablature dans l’app</h3><p>Écris-la toi-même, importe une photo ou une capture, ou garde le lien de ton site préféré.</p></div>
-  <div><h3>Réécoute, rejoue</h3><p>Ajoute un mp3, un mp4 ou une vidéo YouTube : l’original, ou ta propre version enregistrée.</p></div>
+  <div><h3>Retrouve tes vidéos</h3><p>Conserve les liens YouTube et YouTube Music associés à tes morceaux pour retrouver rapidement les vidéos qui t’aident à jouer.</p></div>
   <div><h3>Des suggestions pendant que tu tapes</h3><p>Écris le début d’un titre, choisis le bon morceau : l’artiste et le genre se remplissent tout seuls.</p></div>
   <div><h3>Gratuit, sans pub</h3><p>Ça s’installe comme une application sur ton ordinateur ou ton téléphone, et ça marche aussi sans connexion.</p></div>
  </div>
@@ -92,7 +97,7 @@ E|-----------------|</pre>
  <h2>Comment ça marche</h2>
  <ol>
   <li><div><h3>Ajoute un morceau</h3><p>Tape le titre : Strumi te propose des morceaux, tu cliques sur le bon.</p></div></li>
-  <li><div><h3>Complète la fiche</h3><p>Écris ou importe la tablature, ajoute une vidéo ou un enregistrement, choisis tes tags.</p></div></li>
+  <li><div><h3>Complète la fiche</h3><p>Écris ou importe la tablature, ajoute un lien YouTube ou YouTube Music, puis choisis tes tags.</p></div></li>
   <li><div><h3>Retrouve-le quand tu veux</h3><p>Recherche, filtre ou trie, puis ouvre la fiche : tout est là pour rejouer.</p></div></li>
  </ol>
 </div></section>
@@ -107,7 +112,7 @@ E|-----------------|</pre>
  </div>
 </div></section>
 </main>
-<footer><div class="w">Strumi garde tes données sur ton appareil. Pense à utiliser le bouton « Sauvegarde » de l’app de temps en temps.</div></footer>
+<footer><div class="w">Par défaut, ta bibliothèque reste sur ton appareil. Tu peux aussi configurer un compte pour synchroniser tes morceaux entre appareils. Pense à conserver une sauvegarde régulière.</div></footer>
 
 <script>
 let dp=null;const btns=[document.getElementById("install"),document.getElementById("install2")];
