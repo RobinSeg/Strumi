@@ -208,7 +208,7 @@ test("returns to the landing page from the navigation drawer", async ({ page }) 
   await landingLink.click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: /Tous les morceaux que tu as appris/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Installer l'application" }).first()).toBeVisible();
+  await expect(page.locator("#install")).toBeVisible();
 });
 
 test("mobile layout switches between repertoire and song details", async ({ page }) => {
